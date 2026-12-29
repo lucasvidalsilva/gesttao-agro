@@ -1,36 +1,27 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Gestão Agro
 
-## Getting Started
+**Objetivo:** ajudar uma consultoria de crédito rural a acompanhar projetos, clientes e documentos, sem perder nada quando um colaborador sai.
 
-First, run the development server:
+**Estado:** retomado em 2026-12-28. Diagnóstico feito e decisões registradas. Nenhuma correção no código ainda.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+**Próximo passo:** aprovar o plano abaixo e construir a fatia 1.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result
+**Pronto quando:** o admin desativa um colaborador, distribui os projetos em aberto dele e cada novo responsável continua o trabalho, com histórico, sem que ninguém acesse o que não deve.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Plano
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. **Base segura:** dependências atualizadas, PostgreSQL no Supabase, login, permissões por perfil e documentos em área privada, com testes de acesso.
+2. **Projeto e remanejamento:** abrir o detalhe do projeto e distribuir os projetos em aberto ao desativar um colaborador.
+3. **Etapas:** etapas editáveis pelo admin, encerramento com motivo e desfazer a última mudança.
+4. **Uso diário:** busca, celular e painel.
+5. **Visual:** nova direção, a partir da referência que Lucas vai trazer.
+6. **Publicação:** Vercel e Supabase, depois da aprovação de Lucas.
 
-## Learn More
+## Fora da versão 1
 
-To learn more about Next.js, take a look at the following resources:
+- Atender várias consultorias no mesmo sistema.
+- Acesso do produtor rural ao sistema.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Pilha
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Next.js, TypeScript, Tailwind e Prisma. O banco atual é SQLite e passa a PostgreSQL na fatia 1.
