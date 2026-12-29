@@ -73,7 +73,7 @@ export default function UsuariosClient({
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Usuários</h1>
           <p className="text-gray-500 mt-1">
@@ -98,16 +98,16 @@ export default function UsuariosClient({
               <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-6 py-4">
                 Usuário
               </th>
-              <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-6 py-4">
+              <th className="hidden md:table-cell text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-6 py-4">
                 Perfil
               </th>
-              <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-6 py-4">
+              <th className="hidden md:table-cell text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-6 py-4">
                 Em aberto
               </th>
-              <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-6 py-4">
+              <th className="hidden md:table-cell text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-6 py-4">
                 Status
               </th>
-              <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-6 py-4">
+              <th className="hidden md:table-cell text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-6 py-4">
                 Criado em
               </th>
               <th className="text-right text-xs font-medium text-gray-500 uppercase tracking-wider px-6 py-4">
@@ -121,10 +121,10 @@ export default function UsuariosClient({
                 key={user.id}
                 className="hover:bg-gray-50/50 transition-colors"
               >
-                <td className="px-6 py-4">
+                <td className="px-4 py-4 sm:px-6">
                   <div className="flex items-center gap-3">
                     <div
-                      className={`w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-medium ${
+                      className={`w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-white text-sm font-medium ${
                         user.active
                           ? "bg-gradient-to-br from-green-400 to-emerald-500"
                           : "bg-gray-300"
@@ -138,11 +138,15 @@ export default function UsuariosClient({
                       >
                         {user.name}
                       </div>
-                      <div className="text-xs text-gray-500">{user.email}</div>
+                      <div className="break-all text-xs text-gray-500">{user.email}</div>
+                      <div className="mt-0.5 text-xs text-gray-500 md:hidden">
+                        {roleLabels[user.role]}, {user._count.projetosResponsavel} em aberto
+                        {!user.active && <span className="font-medium text-red-600">, conta inativa</span>}
+                      </div>
                     </div>
                   </div>
                 </td>
-                <td className="px-6 py-4">
+                <td className="hidden px-6 py-4 md:table-cell">
                   <span
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${roleBadgeColors[user.role]}`}
                   >
@@ -150,12 +154,12 @@ export default function UsuariosClient({
                     {roleLabels[user.role]}
                   </span>
                 </td>
-                <td className="px-6 py-4">
+                <td className="hidden px-6 py-4 md:table-cell">
                   <span className="text-sm text-gray-600">
                     {user._count.projetosResponsavel}
                   </span>
                 </td>
-                <td className="px-6 py-4">
+                <td className="hidden px-6 py-4 md:table-cell">
                   <span
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${
                       user.active
@@ -169,19 +173,20 @@ export default function UsuariosClient({
                     {user.active ? "Ativo" : "Inativo"}
                   </span>
                 </td>
-                <td className="px-6 py-4">
+                <td className="hidden px-6 py-4 md:table-cell">
                   <span className="text-sm text-gray-400">
                     {format(new Date(user.createdAt), "dd/MM/yyyy", {
                       locale: ptBR,
                     })}
                   </span>
                 </td>
-                <td className="px-6 py-4">
+                <td className="px-2 py-4 sm:px-6">
                   <div className="flex items-center justify-end gap-2">
                     <button
                       onClick={() => setShowResetModal(user.id)}
                       className="p-2 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
                       title="Resetar senha"
+                      aria-label={`Resetar senha de ${user.name}`}
                     >
                       <KeyRound className="w-4 h-4" />
                     </button>
@@ -264,7 +269,7 @@ function CreateUserModal({ onClose }: { onClose: () => void }) {
         className="absolute inset-0 bg-black/20 backdrop-blur-sm"
         onClick={onClose}
       />
-      <div className="relative bg-white rounded-2xl shadow-2xl border border-gray-100 w-full max-w-md mx-4 animate-scale-in">
+      <div className="relative bg-white rounded-2xl shadow-2xl border border-gray-100 janela w-full max-w-md mx-4 animate-scale-in">
         <div className="flex items-center justify-between p-6 border-b border-gray-100">
           <h2 className="text-lg font-semibold text-gray-900">Novo Usuário</h2>
           <button
@@ -397,7 +402,7 @@ function ResetPasswordModal({
         className="absolute inset-0 bg-black/20 backdrop-blur-sm"
         onClick={onClose}
       />
-      <div className="relative bg-white rounded-2xl shadow-2xl border border-gray-100 w-full max-w-sm mx-4 animate-scale-in">
+      <div className="relative bg-white rounded-2xl shadow-2xl border border-gray-100 janela w-full max-w-sm mx-4 animate-scale-in">
         <div className="flex items-center justify-between p-6 border-b border-gray-100">
           <h2 className="text-lg font-semibold text-gray-900">Resetar Senha</h2>
           <button

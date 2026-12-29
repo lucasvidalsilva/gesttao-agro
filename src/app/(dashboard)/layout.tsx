@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { Sidebar } from "@/components/layout/Sidebar";
-import { Header } from "@/components/layout/Header";
+import { Moldura } from "@/components/layout/Moldura";
 import { Toaster } from "sonner";
 
 export default async function DashboardLayout({
@@ -20,12 +19,7 @@ export default async function DashboardLayout({
 
   return (
     <div className="min-h-screen bg-surface-secondary">
-      <Sidebar userRole={userRole} />
-      <Header userName={userName} userRole={userRole} />
-
-      <main className="ml-[260px] mt-16 min-h-[calc(100vh-64px)] p-6">
-        <div className="animate-fade-in">{children}</div>
-      </main>
+      <Moldura userName={userName} userRole={userRole}>{children}</Moldura>
 
       <Toaster
         position="top-right"

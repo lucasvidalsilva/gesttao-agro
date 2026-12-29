@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { clientesCompletos, projetosVisiveis } from "@/lib/permissoes";
+import { diaLocal } from "@/utils/format";
 
 export interface NotificacaoDados {
   aniversariantes: {
@@ -33,9 +34,7 @@ export async function buscarDadosNotificacoes(): Promise<NotificacaoDados> {
   }
 
   // 1. Buscar aniversariantes do dia
-  const hoje = new Date();
-  const diaHoje = hoje.getDate();
-  const mesHoje = hoje.getMonth() + 1;
+  const [, mesHoje, diaHoje] = diaLocal(new Date()).split("-").map(Number);
 
   const clientesNascimento = await prisma.cliente.findMany({
     where: { AND: [{ dataNascimento: { not: null } }, clientesCompletos(session.user)] },

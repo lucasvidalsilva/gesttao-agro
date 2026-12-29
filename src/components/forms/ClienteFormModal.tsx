@@ -116,7 +116,7 @@ export default function ClienteFormModal({
       />
 
       {/* Modal */}
-      <div className="relative w-full max-w-lg rounded-2xl border border-border bg-surface p-6 shadow-2xl animate-scale-in">
+      <div className="janela relative w-full max-w-lg rounded-2xl border border-border bg-surface p-6 shadow-2xl animate-scale-in">
         {/* Header */}
         <div className="mb-6 flex items-center justify-between">
           <h2 className="text-lg font-bold text-text-primary">

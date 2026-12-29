@@ -10,7 +10,7 @@ import { KanbanColumn } from '@/components/kanban/KanbanColumn';
 import { ProjetoDetailSheet } from '@/components/kanban/ProjetoDetailSheet';
 import { CriarProjetoModal } from '@/components/kanban/modals/CriarProjetoModal';
 import { UploadDocumentosPendentesModal } from '@/components/kanban/modals/UploadDocumentosPendentesModal';
-import { impedimento, MOTIVOS_ENCERRAMENTO } from '@/lib/etapas';
+import { corDaEtapa, impedimento, MOTIVOS_ENCERRAMENTO } from '@/lib/etapas';
 import { moverCard, reordenarCards } from '@/features/projetos/actions';
 import { toast } from 'sonner';
 import { Plus } from 'lucide-react';
@@ -83,6 +83,9 @@ export function KanbanBoard({
     },
     [router, pathname, searchParams]
   );
+  const [etapaEscolhida, setEtapaEscolhida] = useState<string | null>(null);
+  const etapaNoCelular =
+    columns.find((c) => c.id === etapaEscolhida) ?? columns.find((c) => c.projetos.length > 0) ?? columns[0];
   const [activeModal, setActiveModal] = useState<ActiveModal | null>(null);
   const [showCriarModal, setShowCriarModal] = useState(false);
   const [missingDocsModalData, setMissingDocsModalData] = useState<{
@@ -266,6 +269,27 @@ export function KanbanBoard({
       </div>
 
       {/* Board */}
+      <div role="group" aria-label="Etapa" className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-2 md:hidden">
+        {columns.map((c) => {
+          const cor = corDaEtapa(c.cor);
+          const ativa = c.id === etapaNoCelular?.id;
+          return (
+            <button
+              key={c.id}
+              type="button"
+              aria-pressed={ativa}
+              onClick={() => setEtapaEscolhida(c.id)}
+              className={`flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium ${
+                ativa ? `${cor.fundo} ${cor.borda} ${cor.texto}` : 'border-border bg-surface text-text-secondary'
+              }`}
+            >
+              <span className={`h-2 w-2 rounded-full ${cor.ponto}`} />
+              {c.nome} <span className="font-bold">{c.projetos.length}</span>
+            </button>
+          );
+        })}
+      </div>
+
       <DragDropContext onDragEnd={handleDragEnd}>
         <div className="flex gap-4 overflow-x-auto pb-4">
           {columns.map((column) => (
@@ -273,6 +297,7 @@ export function KanbanBoard({
               key={column.id}
               column={column}
               onCardClick={abrirProjeto}
+              visivelNoCelular={column.id === etapaNoCelular?.id}
             />
           ))}
         </div>
@@ -365,7 +390,7 @@ function TransicaoModalWrapper({
         aria-hidden="true"
       />
       <div className="relative z-10 w-full max-w-lg mx-4 animate-in fade-in zoom-in-95 duration-200">
-        <div className="rounded-2xl border border-white/20 bg-white/95 backdrop-blur-xl shadow-2xl">
+        <div className="janela rounded-2xl border border-white/20 bg-white/95 backdrop-blur-xl shadow-2xl">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
             <div className="flex items-center gap-3">

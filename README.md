@@ -2,9 +2,9 @@
 
 **Objetivo:** ajudar uma consultoria de crédito rural a acompanhar projetos, clientes e documentos, sem perder nada quando um colaborador sai.
 
-**Estado:** fatias 1 (base segura), 2 (projeto e remanejamento) e 3 (etapas) prontas em 2026-12-28, na branch `feat/retomada-gestao-agro`. Testada só na máquina, com um emulador do Supabase.
+**Estado:** fatias 1 (base segura), 2 (projeto e remanejamento), 3 (etapas) e 4 (uso diário) prontas em 2026-12-29, na branch `feat/retomada-gestao-agro`. Testada só na máquina, com um emulador do Supabase.
 
-**Próximo passo:** construir a fatia 4, busca, celular e painel. Parado aqui a pedido de Lucas.
+**Próximo passo:** fatia 5, visual, quando Lucas trouxer a referência. Parado aqui a pedido dele.
 
 **Pronto quando:** o admin desativa um colaborador, distribui os projetos em aberto dele e cada novo responsável continua o trabalho, com histórico, sem que ninguém acesse o que não deve.
 
@@ -13,7 +13,7 @@
 1. **Base segura (feita):** dependências atualizadas, PostgreSQL no Supabase, login, permissões por perfil e documentos em área privada, com testes de acesso.
 2. **Projeto e remanejamento (feita):** abrir o detalhe do projeto e distribuir os projetos em aberto ao desativar um colaborador.
 3. **Etapas (feita):** etapas editáveis pelo admin, encerramento com motivo e desfazer a última mudança.
-4. **Uso diário:** busca, celular e painel.
+4. **Uso diário (feita):** busca, telas no celular e painel com o que precisa de atenção.
 5. **Visual:** nova direção, a partir da referência que Lucas vai trazer.
 6. **Publicação:** Vercel e Supabase, depois da aprovação de Lucas.
 
@@ -35,7 +35,7 @@ Sobe PostgreSQL, emulador do Supabase e dados fictícios em `.local/`. As contas
 
 | Comando | Para quê |
 | --- | --- |
-| `npm test` | Permissões, documentos, sessão, saída de colaborador e etapas, em um PostgreSQL descartável |
+| `npm test` | Permissões, documentos, sessão, saída de colaborador, etapas, busca e painel, em um PostgreSQL descartável |
 | `npm run build` | Confere os tipos e gera a versão final |
 | `npm run lint` | Ainda acusa 8 erros antigos nas telas, que serão refeitas |
 
@@ -45,6 +45,8 @@ Sobe PostgreSQL, emulador do Supabase e dados fictícios em `.local/`. As contas
 - `src/auth.ts`: sessão, conta ativa e segundo fator, conferidos no banco a cada requisição.
 - `src/features/usuarios/actions.ts`: saída de colaborador, em uma transação só.
 - `src/lib/etapas.ts`: tipos de etapa, o que cada um significa e quando um projeto pode mudar.
+- `src/features/busca/actions.ts` e `src/lib/texto.ts`: o que a busca acha para cada pessoa.
+- `src/features/historico/consultas.ts`: números e listas do painel.
 - `src/lib/arquivos.ts`: tipos e tamanho de documento.
 
 ## Antes de publicar

@@ -55,7 +55,7 @@ export function EtapasEditor({ etapas }: { etapas: Etapa[] }) {
 
   return (
     <section className="rounded-2xl border border-border bg-surface shadow-sm" aria-busy={ocupado}>
-      <div className="flex items-center justify-between gap-4 border-b border-border p-6">
+      <div className="flex items-center justify-between gap-4 border-b border-border p-4 sm:p-6">
         <div>
           <h2 className="text-lg font-bold text-text-primary">Etapas do projeto</h2>
           <p className="text-sm text-text-tertiary">As colunas do quadro, na ordem em que aparecem.</p>
@@ -74,12 +74,12 @@ export function EtapasEditor({ etapas }: { etapas: Etapa[] }) {
         {etapas.map((etapa) => {
           const i = meio.indexOf(etapa);
           return (
-            <li key={etapa.id} className="px-6 py-3">
+            <li key={etapa.id} className="px-4 py-3 sm:px-6">
               {editando === etapa.id ? (
                 <Formulario etapa={etapa} ocupado={ocupado} onSalvar={(f) => salvar(f, etapa.id)} onCancelar={() => setEditando(null)} />
               ) : (
-                <div className="flex items-center gap-3">
-                  <span className={`h-3 w-3 shrink-0 rounded-full ${corDaEtapa(etapa.cor).ponto}`} />
+                <div className="flex items-center gap-1 sm:gap-3">
+                  <span className={`mr-2 h-3 w-3 shrink-0 rounded-full sm:mr-0 ${corDaEtapa(etapa.cor).ponto}`} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-text-primary">{etapa.nome}</p>
                     <p className="text-xs text-text-tertiary">
@@ -118,7 +118,7 @@ export function EtapasEditor({ etapas }: { etapas: Etapa[] }) {
           );
         })}
         {editando === "nova" && (
-          <li className="px-6 py-4">
+          <li className="px-4 py-4 sm:px-6">
             <Formulario ocupado={ocupado} onSalvar={(f) => salvar(f)} onCancelar={() => setEditando(null)} />
           </li>
         )}

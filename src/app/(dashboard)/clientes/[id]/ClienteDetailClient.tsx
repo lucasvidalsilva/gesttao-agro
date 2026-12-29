@@ -188,7 +188,7 @@ export default function ClienteDetailClient({ cliente, tiposDocumentos }: Client
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-text-primary">{cliente.nome}</h1>
+            <h1 className="text-xl font-bold text-text-primary sm:text-2xl">{cliente.nome}</h1>
             <p className="text-sm text-text-secondary">
               Cliente desde {formatData(cliente.dataEntrada)}
             </p>
@@ -205,7 +205,7 @@ export default function ClienteDetailClient({ cliente, tiposDocumentos }: Client
       </div>
 
       {/* Info Grid */}
-      <div className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
+      <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-6">
         <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-text-tertiary">
           Informações do Cliente
         </h2>
@@ -240,7 +240,7 @@ export default function ClienteDetailClient({ cliente, tiposDocumentos }: Client
       </div>
 
       {/* Projetos */}
-      <div className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
+      <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-6">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <FolderKanban className="h-5 w-5 text-brand-600" />
@@ -299,7 +299,7 @@ export default function ClienteDetailClient({ cliente, tiposDocumentos }: Client
       </div>
 
       {/* Documentos */}
-      <div className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
+      <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-6">
         <div className="mb-4 flex items-center gap-2">
           <FileText className="h-5 w-5 text-brand-600" />
           <h2 className="text-base font-semibold text-text-primary">Documentos</h2>

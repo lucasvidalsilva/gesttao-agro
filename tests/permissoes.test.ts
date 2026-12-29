@@ -10,7 +10,7 @@ import * as projetos from "@/features/projetos/actions";
 import * as clientes from "@/features/clientes/actions";
 import * as usuarios from "@/features/usuarios/actions";
 import { buscarDadosNotificacoes } from "@/features/historico/notifications";
-import { buscarDashboardData } from "@/features/historico/consultas";
+import { buscarPainel } from "@/features/historico/consultas";
 import { POST } from "@/app/api/upload/route";
 import { GET } from "@/app/api/documentos/download/route";
 
@@ -195,7 +195,6 @@ describe("administração e avisos", () => {
     expect(await usuarios.buscarColaboradores()).toEqual([]);
     expect((await usuarios.desativarUsuario(ids.beto, [{ projetoId: doBeto.projetoId, responsavelId: ids.ana }])).success).toBe(false);
     expect((await usuarios.resetarSenha(form({ userId: ids.beto, newPassword: "x".repeat(12) }))).success).toBe(false);
-    await expect(buscarDashboardData()).rejects.toThrow("Não autorizado");
   });
 
   it("sem sessão nada é devolvido", async () => {
@@ -203,6 +202,7 @@ describe("administração e avisos", () => {
     expect(await clientes.buscarClientes()).toEqual([]);
     expect(await clientes.buscarClientesSimples()).toEqual([]);
     expect(await projetos.buscarProjetos()).toEqual([]);
+    await expect(buscarPainel()).rejects.toThrow("Não autorizado");
     expect((await enviar({ projetoId: doBeto.projetoId })).status).toBe(401);
     expect((await baixar("x")).status).toBe(401);
   });

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Search, Plus, Users, Phone, Mail } from "lucide-react";
 import Link from "next/link";
 import ClienteFormModal from "@/components/forms/ClienteFormModal";
+import { combina } from "@/lib/texto";
 import { formatCPFCNPJ, formatTelefone } from "@/utils/format";
 
 interface ClienteListItem {
@@ -19,22 +20,14 @@ interface ClienteListItem {
 
 interface ClientesPageClientProps {
   clientes: ClienteListItem[];
+  buscaInicial: string;
 }
 
-export default function ClientesPageClient({ clientes }: ClientesPageClientProps) {
-  const [search, setSearch] = useState("");
+export default function ClientesPageClient({ clientes, buscaInicial }: ClientesPageClientProps) {
+  const [search, setSearch] = useState(buscaInicial);
   const [showForm, setShowForm] = useState(false);
 
-  const filteredClientes = clientes.filter((cliente) => {
-    if (!search.trim()) return true;
-    const term = search.trim().toLowerCase();
-    const digitos = term.replace(/\D/g, "");
-    return (
-      cliente.nome.toLowerCase().includes(term) ||
-      (digitos !== "" && cliente.cpfCnpj?.includes(digitos)) ||
-      (cliente.email && cliente.email.toLowerCase().includes(term))
-    );
-  });
+  const filteredClientes = clientes.filter((c) => combina(search, [c.nome, c.email], [c.telefone, c.cpfCnpj]));
 
   return (
     <div className="space-y-6">
@@ -66,7 +59,8 @@ export default function ClientesPageClient({ clientes }: ClientesPageClientProps
         <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary" />
         <input
           type="text"
-          placeholder="Buscar por nome, CPF/CNPJ ou e-mail..."
+          aria-label="Buscar clientes"
+          placeholder="Nome, telefone, CPF/CNPJ ou e-mail"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="w-full rounded-xl border border-border bg-surface py-2.5 pl-10 pr-4 text-sm text-text-primary placeholder:text-text-tertiary transition-colors duration-200 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
@@ -106,7 +100,7 @@ export default function ClientesPageClient({ clientes }: ClientesPageClientProps
                   <th className="px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-text-secondary">
                     Nome
                   </th>
-                  <th className="px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-text-secondary">
+                  <th className="hidden px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-text-secondary md:table-cell">
                     CPF/CNPJ
                   </th>
                   <th className="hidden px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-text-secondary md:table-cell">
@@ -115,7 +109,7 @@ export default function ClientesPageClient({ clientes }: ClientesPageClientProps
                   <th className="hidden px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-text-secondary lg:table-cell">
                     E-mail
                   </th>
-                  <th className="px-5 py-3.5 text-center text-xs font-semibold uppercase tracking-wider text-text-secondary">
+                  <th className="hidden md:table-cell px-5 py-3.5 text-center text-xs font-semibold uppercase tracking-wider text-text-secondary">
                     Projetos
                   </th>
                   <th className="px-5 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-text-secondary">
@@ -140,8 +134,17 @@ export default function ClientesPageClient({ clientes }: ClientesPageClientProps
                       ) : (
                         <span className="font-medium text-text-primary">{cliente.nome}</span>
                       )}
+                      <span className="mt-1 block space-y-0.5 text-xs text-text-secondary md:hidden">
+                        {cliente.telefone && (
+                          <a href={`tel:${cliente.telefone}`} className="flex items-center gap-1.5 py-1 text-brand-700">
+                            <Phone className="h-3.5 w-3.5" />
+                            {formatTelefone(cliente.telefone)}
+                          </a>
+                        )}
+                        {cliente.cpfCnpj && <span className="block font-mono">{formatCPFCNPJ(cliente.cpfCnpj)}</span>}
+                      </span>
                     </td>
-                    <td className="px-5 py-4 text-sm text-text-secondary font-mono">
+                    <td className="hidden px-5 py-4 text-sm text-text-secondary font-mono md:table-cell">
                       {cliente.cpfCnpj ? formatCPFCNPJ(cliente.cpfCnpj) : "Restrito"}
                     </td>
                     <td className="hidden px-5 py-4 md:table-cell">
@@ -164,7 +167,7 @@ export default function ClientesPageClient({ clientes }: ClientesPageClientProps
                         <span className="text-sm text-text-tertiary">—</span>
                       )}
                     </td>
-                    <td className="px-5 py-4 text-center">
+                    <td className="hidden px-5 py-4 text-center md:table-cell">
                       <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-brand-100 px-2 text-xs font-semibold text-brand-700">
                         {cliente.completo ? cliente.projetos.length : "—"}
                       </span>

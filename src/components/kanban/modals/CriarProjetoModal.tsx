@@ -1,5 +1,6 @@
 'use client';
 
+import { combina } from '@/lib/texto';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { X, Loader2, Plus, Calendar } from 'lucide-react';
 import { criarProjeto } from '@/features/projetos/actions';
@@ -80,13 +81,7 @@ export function CriarProjetoModal({
 
   if (!isOpen) return null;
 
-  const clientesFiltrados = clientes.filter((c) => {
-    const termo = clienteBusca.toLowerCase();
-    return (
-      c.nome.toLowerCase().includes(termo) ||
-      (c.telefone ?? '').includes(termo)
-    );
-  });
+  const clientesFiltrados = clientes.filter((c) => combina(clienteBusca, [c.nome], [c.telefone]));
 
   function handleSelecionarCliente(cliente: ClienteOption) {
     setClienteId(cliente.id);
@@ -154,7 +149,7 @@ export function CriarProjetoModal({
 
       {/* Modal */}
       <div className="relative z-10 w-full max-w-lg mx-4 animate-in fade-in zoom-in-95 duration-200">
-        <div className="rounded-2xl border border-white/20 bg-white/95 backdrop-blur-xl shadow-2xl">
+        <div className="janela rounded-2xl border border-white/20 bg-white/95 backdrop-blur-xl shadow-2xl">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
             <div className="flex items-center gap-3">
@@ -202,7 +197,7 @@ export function CriarProjetoModal({
             </div>
 
             {/* Cliente */}
-            <div className="space-y-1.5" ref={dropdownRef}>
+            <div className="relative space-y-1.5" ref={dropdownRef}>
               <label
                 htmlFor="projeto-cliente"
                 className="block text-sm font-medium text-text-primary"
@@ -217,7 +212,7 @@ export function CriarProjetoModal({
                   value={clienteBusca}
                   onChange={(e) => handleClienteInputChange(e.target.value)}
                   onFocus={() => setShowDropdown(true)}
-                  placeholder="Buscar cliente por nome ou CPF/CNPJ..."
+                  placeholder="Nome ou telefone"
                   className={`h-10 w-full rounded-lg border px-3 text-sm text-text-primary placeholder:text-text-tertiary transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-brand-100 ${
                     clienteSelecionado
                       ? 'border-brand-300 bg-brand-50'
@@ -245,7 +240,7 @@ export function CriarProjetoModal({
 
               {/* Dropdown */}
               {showDropdown && !clienteSelecionado && (
-                <div className="absolute z-20 mt-1 max-h-48 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
+                <div className="absolute z-20 mt-1 max-h-40 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
                   {clientesFiltrados.length === 0 ? (
                     <div className="px-4 py-3 text-sm text-text-tertiary">
                       Nenhum cliente encontrado

@@ -105,7 +105,7 @@ export default function PerfilPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8 p-6">
+    <div className="mx-auto max-w-4xl space-y-8 lg:p-6">
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-text-primary">Minha Conta</h1>

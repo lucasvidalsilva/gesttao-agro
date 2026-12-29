@@ -1,188 +1,97 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { FolderKanban, LayoutDashboard, Leaf, LogOut, Settings, User, UserCog, Users, X } from "lucide-react";
 import { sair } from "@/features/sessao/actions";
-import {
-  LayoutDashboard,
-  FolderKanban,
-  Users,
-  UserCog,
-  LogOut,
-  Leaf,
-  User,
-  Shield,
-  Settings,
-} from "lucide-react";
 
-interface NavItem {
-  label: string;
-  href: string;
-  icon: React.ComponentType<{ className?: string }>;
-  adminOnly?: boolean;
-}
-
-const navigationItems: NavItem[] = [
-  {
-    label: "Projetos",
-    href: "/projetos",
-    icon: FolderKanban,
-  },
-  {
-    label: "Clientes",
-    href: "/clientes",
-    icon: Users,
-  },
+const MENU = [
+  { label: "Painel", href: "/dashboard", icon: LayoutDashboard },
+  { label: "Projetos", href: "/projetos", icon: FolderKanban },
+  { label: "Clientes", href: "/clientes", icon: Users },
 ];
 
-const adminNavigationItems: NavItem[] = [
-  {
-    label: "Dashboard",
-    href: "/dashboard",
-    icon: LayoutDashboard,
-    adminOnly: true,
-  },
-  {
-    label: "Configurações",
-    href: "/configuracoes",
-    icon: Settings,
-    adminOnly: true,
-  },
-  {
-    label: "Meu Perfil",
-    href: "/perfil",
-    icon: User,
-    adminOnly: true,
-  },
-  {
-    label: "Usuários",
-    href: "/usuarios",
-    icon: UserCog,
-    adminOnly: true,
-  },
+const MENU_ADMIN = [
+  { label: "Usuários", href: "/usuarios", icon: UserCog },
+  { label: "Configurações", href: "/configuracoes", icon: Settings },
+  { label: "Meu Perfil", href: "/perfil", icon: User },
 ];
 
-interface SidebarProps {
-  userRole: string;
-}
-
-export function Sidebar({ userRole }: SidebarProps) {
+/** Fixo no computador. No celular, abre por cima da tela. */
+export function Sidebar({ userRole, aberto, onFechar }: { userRole: string; aberto: boolean; onFechar: () => void }) {
   const pathname = usePathname();
+  const fechar = useRef<HTMLButtonElement>(null);
 
-  const isActive = (href: string) => {
-    if (href === "/dashboard") {
-      return pathname === href;
-    }
-    return pathname.startsWith(href);
-  };
+  useEffect(() => {
+    if (!aberto) return;
+    fechar.current?.focus();
+    const tecla = (e: KeyboardEvent) => e.key === "Escape" && onFechar();
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [aberto, onFechar]);
 
-  const handleLogout = async () => {
-    await sair();
-  };
+  const grupo = (titulo: string, itens: typeof MENU) => (
+    <div className="mb-4">
+      <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">{titulo}</p>
+      {itens.map(({ label, href, icon: Icon }) => {
+        const ativo = pathname.startsWith(href);
+        return (
+          <Link
+            key={href}
+            href={href}
+            onClick={onFechar}
+            aria-current={ativo ? "page" : undefined}
+            className={`group flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors lg:py-2.5 ${
+              ativo ? "bg-brand-50 text-brand-700" : "text-text-secondary hover:bg-surface-tertiary hover:text-text-primary"
+            }`}
+          >
+            <Icon className={`h-[18px] w-[18px] shrink-0 ${ativo ? "text-brand-600" : "text-text-tertiary group-hover:text-text-secondary"}`} />
+            {label}
+            {ativo && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-brand-500" />}
+          </Link>
+        );
+      })}
+    </div>
+  );
 
   return (
-    <aside className="fixed left-0 top-0 z-30 flex h-screen w-[260px] flex-col border-r border-border bg-surface transition-all duration-300">
-      {/* Logo */}
-      <div className="flex h-16 items-center gap-3 border-b border-border px-6">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-500">
-          <Leaf className="h-5 w-5 text-white" />
-        </div>
-        <div className="flex flex-col">
-          <span className="text-base font-bold tracking-tight text-text-primary">
-            Gestão Agro
-          </span>
-          <span className="text-[10px] font-medium uppercase tracking-widest text-text-tertiary">
-            Sistema
-          </span>
-        </div>
-      </div>
-
-      {/* Navigation */}
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-        {/* Admin Section */}
-        {userRole === "ADMIN" && (
-          <div className="mb-4">
-            <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">
-              Administração
-            </p>
-            {adminNavigationItems.map((item) => {
-              const Icon = item.icon;
-              const active = isActive(item.href);
-
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
-                    active
-                      ? "bg-brand-50 text-brand-700"
-                      : "text-text-secondary hover:bg-surface-tertiary hover:text-text-primary"
-                  }`}
-                >
-                  <Icon
-                    className={`h-[18px] w-[18px] flex-shrink-0 transition-colors duration-200 ${
-                      active
-                        ? "text-brand-600"
-                        : "text-text-tertiary group-hover:text-text-secondary"
-                    }`}
-                  />
-                  {item.label}
-                  {active && (
-                    <div className="ml-auto h-1.5 w-1.5 rounded-full bg-brand-500" />
-                  )}
-                </Link>
-              );
-            })}
+    <>
+      {aberto && <div className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={onFechar} aria-hidden="true" />}
+      <aside
+        id="menu"
+        className={`fixed left-0 top-0 z-50 flex h-dvh w-[260px] flex-col border-r border-border bg-surface duration-200 lg:visible lg:z-30 lg:translate-x-0 ${
+          aberto ? "visible translate-x-0 transition-transform" : "invisible -translate-x-full transition-[transform,visibility]"
+        }`}
+      >
+        <div className="flex h-16 shrink-0 items-center gap-3 border-b border-border px-6">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-500">
+            <Leaf className="h-5 w-5 text-white" />
           </div>
-        )}
-
-        {/* Main Navigation */}
-        <div>
-          <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">
-            Menu Principal
-          </p>
-          {navigationItems.map((item) => {
-            const Icon = item.icon;
-            const active = isActive(item.href);
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
-                  active
-                    ? "bg-brand-50 text-brand-700"
-                    : "text-text-secondary hover:bg-surface-tertiary hover:text-text-primary"
-                }`}
-              >
-                <Icon
-                  className={`h-[18px] w-[18px] flex-shrink-0 transition-colors duration-200 ${
-                    active
-                      ? "text-brand-600"
-                      : "text-text-tertiary group-hover:text-text-secondary"
-                  }`}
-                />
-                {item.label}
-                {active && (
-                  <div className="ml-auto h-1.5 w-1.5 rounded-full bg-brand-500" />
-                )}
-              </Link>
-            );
-          })}
+          <div className="flex flex-1 flex-col">
+            <span className="text-base font-bold tracking-tight text-text-primary">Gestão Agro</span>
+            <span className="text-[10px] font-medium uppercase tracking-widest text-text-tertiary">Sistema</span>
+          </div>
+          <button ref={fechar} type="button" onClick={onFechar} aria-label="Fechar menu" className="-mr-3 p-2 text-text-secondary lg:hidden">
+            <X className="h-5 w-5" />
+          </button>
         </div>
-      </nav>
 
-      {/* Bottom Section */}
-      <div className="border-t border-border p-3 space-y-1">
+        <nav className="flex-1 overflow-y-auto px-3 py-4">
+          {grupo("Menu", MENU)}
+          {userRole === "ADMIN" && grupo("Administração", MENU_ADMIN)}
+        </nav>
 
-        <button
-          onClick={handleLogout}
-          className="group flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-text-secondary transition-all duration-200 hover:bg-red-50 hover:text-red-600"
-        >
-          <LogOut className="h-[18px] w-[18px] flex-shrink-0 text-text-tertiary transition-colors duration-200 group-hover:text-red-500" />
-          Sair
-        </button>
-      </div>
-    </aside>
+        <div className="border-t border-border p-3">
+          <button
+            onClick={() => sair()}
+            className="group flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium text-text-secondary transition-colors hover:bg-red-50 hover:text-red-600 lg:py-2"
+          >
+            <LogOut className="h-[18px] w-[18px] shrink-0 text-text-tertiary group-hover:text-red-500" />
+            Sair
+          </button>
+        </div>
+      </aside>
+    </>
   );
 }

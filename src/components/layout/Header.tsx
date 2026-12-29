@@ -2,9 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { 
-  Search, 
   Bell, 
-  ChevronDown, 
+  Menu,
   Cake, 
   AlertTriangle, 
   Clock, 
@@ -15,10 +14,13 @@ import {
 } from "lucide-react";
 import { buscarDadosNotificacoes, type NotificacaoDados } from "@/features/historico/notifications";
 import Link from "next/link";
+import { Busca } from "@/components/layout/Busca";
 
 interface HeaderProps {
   userName: string;
   userRole: string;
+  menuAberto: boolean;
+  onAbrirMenu: () => void;
 }
 
 function getInitials(name: string): string {
@@ -46,7 +48,7 @@ function getRoleBadgeClasses(role: string): string {
   return classes[role] ?? "bg-gray-100 text-gray-700";
 }
 
-export function Header({ userName, userRole }: HeaderProps) {
+export function Header({ userName, userRole, menuAberto, onAbrirMenu }: HeaderProps) {
   const [showNotifications, setShowNotifications] = useState(false);
   const [notifications, setNotifications] = useState<NotificacaoDados | null>(null);
   const [loading, setLoading] = useState(false);
@@ -73,20 +75,43 @@ export function Header({ userName, userRole }: HeaderProps) {
     (notifications?.aniversariantes?.length ?? 0) + 
     (notifications?.pendencias?.length ?? 0);
 
-  return (
-    <header className="fixed top-0 right-0 left-[260px] z-20 flex h-16 items-center justify-between border-b border-border bg-surface px-6">
-      {/* Search */}
-      <div className="relative w-full max-w-md">
-        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary" />
-        <input
-          type="text"
-          placeholder="Buscar projetos, clientes..."
-          className="h-10 w-full rounded-lg border border-border bg-surface-secondary pl-10 pr-4 text-sm text-text-primary placeholder:text-text-tertiary transition-all duration-200 focus:border-brand-400 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand-100"
-        />
+  const usuario = (
+    <>
+      {/* Avatar */}
+      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-700">
+        {getInitials(userName)}
       </div>
 
+      {/* Name & Role */}
+      <div className="hidden flex-col items-start md:flex">
+        <span className="text-sm font-medium text-text-primary">
+          {userName}
+        </span>
+        <span
+          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${getRoleBadgeClasses(userRole)}`}
+        >
+          {getRoleLabel(userRole)}
+        </span>
+      </div>
+    </>
+  );
+
+  return (
+    <header className="fixed inset-x-0 top-0 z-20 flex h-16 items-center justify-between gap-2 border-b border-border bg-surface px-4 sm:gap-4 sm:px-6 lg:left-[260px]">
+      <button
+        type="button"
+        onClick={onAbrirMenu}
+        aria-label="Abrir menu"
+        aria-expanded={menuAberto}
+        aria-controls="menu"
+        className="-ml-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-text-secondary hover:bg-surface-tertiary lg:hidden"
+      >
+        <Menu className="h-5 w-5" />
+      </button>
+      <Busca />
+
       {/* Right Section */}
-      <div className="flex items-center gap-4">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-4">
         {/* Notifications */}
         <div className="relative">
           <button
@@ -116,7 +141,7 @@ export function Header({ userName, userRole }: HeaderProps) {
               />
               
               {/* Dropdown Card */}
-              <div className="absolute right-0 mt-2 z-40 w-96 rounded-2xl border border-border bg-surface shadow-2xl p-4 animate-in fade-in slide-in-from-top-2 duration-200">
+              <div className="fixed inset-x-4 top-[60px] z-40 sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96 rounded-2xl border border-border bg-surface shadow-2xl p-4 animate-in fade-in slide-in-from-top-2 duration-200">
                 <div className="flex items-center justify-between border-b border-border pb-3 mb-3">
                   <h3 className="font-semibold text-text-primary flex items-center gap-2">
                     <Bell className="w-4 h-4 text-brand-600" />
@@ -138,7 +163,7 @@ export function Header({ userName, userRole }: HeaderProps) {
                 {loading ? (
                   <div className="py-8 text-center text-sm text-text-secondary">Carregando...</div>
                 ) : (
-                  <div className="max-h-[360px] overflow-y-auto space-y-4 pr-1">
+                  <div className="max-h-[60dvh] sm:max-h-[360px] overflow-y-auto space-y-4 pr-1">
                     {/* 1. Aniversariantes */}
                     {notifications?.aniversariantes && notifications.aniversariantes.length > 0 && (
                       <div className="space-y-2">
@@ -262,32 +287,16 @@ export function Header({ userName, userRole }: HeaderProps) {
         </div>
 
         {/* Divider */}
-        <div className="h-8 w-px bg-border" />
+        <div className="hidden h-8 w-px bg-border sm:block" />
 
         {/* User Info */}
-        <button
-          type="button"
-          className="flex items-center gap-3 rounded-lg px-2 py-1.5 transition-all duration-200 hover:bg-surface-tertiary"
-        >
-          {/* Avatar */}
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-700">
-            {getInitials(userName)}
-          </div>
-
-          {/* Name & Role */}
-          <div className="hidden flex-col items-start md:flex">
-            <span className="text-sm font-medium text-text-primary">
-              {userName}
-            </span>
-            <span
-              className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${getRoleBadgeClasses(userRole)}`}
-            >
-              {getRoleLabel(userRole)}
-            </span>
-          </div>
-
-          <ChevronDown className="hidden h-4 w-4 text-text-tertiary md:block" />
-        </button>
+        {userRole === "ADMIN" ? (
+          <Link href="/perfil" aria-label="Meu perfil" className="flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-surface-tertiary">
+            {usuario}
+          </Link>
+        ) : (
+          <div className="flex items-center gap-3 px-2 py-1.5">{usuario}</div>
+        )}
       </div>
     </header>
   );

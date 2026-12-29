@@ -124,3 +124,20 @@ export function maskTelefone(value: string): string {
 
   return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
 }
+
+// Fuso da consultoria. O servidor roda em UTC: sem isto, o dia viraria às 20h.
+const FUSO = "America/Cuiaba";
+
+/**
+ * Dia no calendário da consultoria, no padrão AAAA-MM-DD.
+ */
+export function diaLocal(date: Date): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: FUSO, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+}
+
+/**
+ * Dia e hora da consultoria, para textos montados no servidor.
+ */
+export function formatMomento(date: Date): string {
+  return new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, dateStyle: "short", timeStyle: "short" }).format(date);
+}

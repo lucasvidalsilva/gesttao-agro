@@ -8,16 +8,18 @@ import type { KanbanColumn as KanbanColumnType } from '@/types';
 interface KanbanColumnProps {
   column: KanbanColumnType;
   onCardClick: (projetoId: string) => void;
+  /** No celular aparece uma etapa por vez. */
+  visivelNoCelular: boolean;
 }
 
-export function KanbanColumn({ column, onCardClick }: KanbanColumnProps) {
+export function KanbanColumn({ column, onCardClick, visivelNoCelular }: KanbanColumnProps) {
   const cor = corDaEtapa(column.cor);
 
   return (
-    <div className="flex w-[300px] flex-shrink-0 flex-col">
+    <div className={`${visivelNoCelular ? 'flex' : 'hidden'} w-full flex-shrink-0 flex-col md:flex md:w-[300px]`}>
       {/* Column Header */}
       <div
-        className={`mb-3 flex items-center justify-between rounded-xl border px-4 py-3 ${cor.fundo} ${cor.borda}`}
+        className={`mb-3 hidden items-center justify-between md:flex rounded-xl border px-4 py-3 ${cor.fundo} ${cor.borda}`}
       >
         <div className="flex items-center gap-2.5">
           <div className={`h-2.5 w-2.5 rounded-full ${cor.ponto}`} />
@@ -38,7 +40,7 @@ export function KanbanColumn({ column, onCardClick }: KanbanColumnProps) {
           <div
             ref={provided.innerRef}
             {...provided.droppableProps}
-            className={`flex min-h-[500px] flex-1 flex-col gap-2.5 rounded-xl border border-dashed p-2 transition-colors duration-200 ${
+            className={`flex min-h-[200px] md:min-h-[500px] flex-1 flex-col gap-2.5 rounded-xl border border-dashed p-2 transition-colors duration-200 ${
               snapshot.isDraggingOver
                 ? 'border-brand-300 bg-brand-50/50'
                 : 'border-transparent bg-gray-50/50'

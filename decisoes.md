@@ -71,6 +71,16 @@
 - **Desfazer:** só o admin, um passo por vez, com os valores que o projeto tinha. Se o responsável já saiu, o admin escolhe quem assume. Se a etapa anterior foi excluída, volta para a primeira.
 - **Descartado:** tabela de caminhos permitidos entre etapas, que o admin teria de manter a cada etapa nova.
 
+## 2026-12-29: uso diário
+
+- **Busca:** acha projetos por nome ou cliente, e clientes por nome, telefone ou e-mail, sem ligar para acento. CPF ou CNPJ só acha cliente que a pessoa já pode ver completo, porque um resultado confirmaria o número.
+- **Painel:** aberto a todos. Cada um vê a própria carteira, e o admin vê todas e a divisão da equipe. Mostra pendências e projetos há mais tempo na mesma etapa.
+- **Sem prazo de alerta:** a lista ordena por dias parados. Um limite, como 15 dias, depende de a consultoria dizer o que é atraso.
+- **Comissão a receber:** soma dos projetos em aberto com comissão informada. **Paga no mês:** projetos na etapa de pagamento, pela data do pagamento.
+- **Celular:** o quadro mostra uma etapa por vez. Para mudar de etapa, usar "Mover para..." no projeto aberto.
+- **Fuso:** Cuiabá, o mesmo do computador de Lucas. Fica em `src/utils/format.ts` e precisa ser confirmado com a consultoria.
+- **Descartado:** painel só para o admin e tabela de projetos recentes, que não dizia o que fazer.
+
 ## Em aberto
 
 - **Visual:** Lucas vai trazer a referência. Até lá, só segurança e fluxo.
