@@ -2,16 +2,16 @@
 
 **Objetivo:** ajudar uma consultoria de crédito rural a acompanhar projetos, clientes e documentos, sem perder nada quando um colaborador sai.
 
-**Estado:** fatia 1 (base segura) pronta em 2026-12-28, na branch `feat/retomada-gestao-agro`. Testada só na máquina, com um emulador do Supabase.
+**Estado:** fatias 1 (base segura) e 2 (projeto e remanejamento) prontas em 2026-12-28, na branch `feat/retomada-gestao-agro`. Testada só na máquina, com um emulador do Supabase.
 
-**Próximo passo:** construir a fatia 2, abrir o projeto e distribuir a carteira de quem sai.
+**Próximo passo:** construir a fatia 3, etapas editáveis pelo admin. Parado aqui a pedido de Lucas.
 
 **Pronto quando:** o admin desativa um colaborador, distribui os projetos em aberto dele e cada novo responsável continua o trabalho, com histórico, sem que ninguém acesse o que não deve.
 
 ## Plano
 
 1. **Base segura (feita):** dependências atualizadas, PostgreSQL no Supabase, login, permissões por perfil e documentos em área privada, com testes de acesso.
-2. **Projeto e remanejamento:** abrir o detalhe do projeto e distribuir os projetos em aberto ao desativar um colaborador.
+2. **Projeto e remanejamento (feita):** abrir o detalhe do projeto e distribuir os projetos em aberto ao desativar um colaborador.
 3. **Etapas:** etapas editáveis pelo admin, encerramento com motivo e desfazer a última mudança.
 4. **Uso diário:** busca, celular e painel.
 5. **Visual:** nova direção, a partir da referência que Lucas vai trazer.
@@ -35,14 +35,15 @@ Sobe PostgreSQL, emulador do Supabase e dados fictícios em `.local/`. As contas
 
 | Comando | Para quê |
 | --- | --- |
-| `npm test` | Permissões, documentos e sessão, em um PostgreSQL descartável |
+| `npm test` | Permissões, documentos, sessão e saída de colaborador, em um PostgreSQL descartável |
 | `npm run build` | Confere os tipos e gera a versão final |
-| `npm run lint` | Ainda acusa 10 erros antigos nas telas, que serão refeitas |
+| `npm run lint` | Ainda acusa 9 erros antigos nas telas, que serão refeitas |
 
 ## Onde fica cada regra
 
 - `src/lib/permissoes.ts`: quem vê o quê. Toda leitura e escrita passa por aqui.
 - `src/auth.ts`: sessão, conta ativa e segundo fator, conferidos no banco a cada requisição.
+- `src/features/usuarios/actions.ts`: saída de colaborador, em uma transação só.
 - `src/lib/arquivos.ts`: tipos e tamanho de documento.
 
 ## Antes de publicar

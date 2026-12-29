@@ -16,19 +16,20 @@ import {
   Circle,
   AlertCircle,
 } from 'lucide-react';
+import FileUpload from '@/components/forms/FileUpload';
 import { buscarProjetoDetalhe } from '@/features/projetos/actions';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { KANBAN_COLUMNS } from '@/lib/kanban-rules';
-import { formatMoeda, formatCPFCNPJ } from '@/utils/format';
+import { formatDia, formatMoeda, formatCPFCNPJ } from '@/utils/format';
 import type { TipoEvento } from '@/types';
 
 type ProjetoDetalhe = Awaited<ReturnType<typeof buscarProjetoDetalhe>>;
 
 interface ProjetoDetailSheetProps {
-  isOpen: boolean;
+  projetoId: string;
+  podeEnviar: boolean;
   onClose: () => void;
-  projetoId: string | null;
 }
 
 interface CollapsibleSectionProps {
@@ -82,12 +83,6 @@ function formatDatetime(date: Date | string | null | undefined): string {
   if (!date) return '—';
   const d = typeof date === 'string' ? new Date(date) : date;
   return format(d, 'dd/MM/yyyy HH:mm', { locale: ptBR });
-}
-
-function formatDateOnly(date: Date | string | null | undefined): string {
-  if (!date) return '—';
-  const d = typeof date === 'string' ? new Date(date) : date;
-  return format(d, 'dd/MM/yyyy', { locale: ptBR });
 }
 
 function getEventoConfig(tipo: TipoEvento) {
@@ -189,51 +184,30 @@ function LoadingSkeleton() {
   );
 }
 
-export function ProjetoDetailSheet({
-  isOpen,
-  onClose,
-  projetoId,
-}: ProjetoDetailSheetProps) {
-  const [projeto, setProjeto] = useState<ProjetoDetalhe>(null);
-  const [loading, setLoading] = useState(false);
+export function ProjetoDetailSheet({ projetoId, podeEnviar, onClose }: ProjetoDetailSheetProps) {
+  // undefined: carregando. null: não existe, sem acesso ou falha.
+  const [projeto, setProjeto] = useState<ProjetoDetalhe | undefined>();
 
-  const fetchProjeto = useCallback(async (id: string) => {
-    setLoading(true);
-    const data = await buscarProjetoDetalhe(id);
-    setProjeto(data);
-    setLoading(false);
-  }, []);
+  const carregar = useCallback(async () => {
+    setProjeto(await buscarProjetoDetalhe(projetoId).catch(() => null));
+  }, [projetoId]);
 
   useEffect(() => {
-    if (isOpen && projetoId) {
-      fetchProjeto(projetoId);
-    } else {
-      setProjeto(null);
-    }
-  }, [isOpen, projetoId, fetchProjeto]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- só grava depois da resposta do servidor
+    void carregar();
+  }, [carregar]);
 
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', aoTeclar);
     return () => {
       document.body.style.overflow = '';
+      document.removeEventListener('keydown', aoTeclar);
     };
-  }, [isOpen]);
-
-  useEffect(() => {
-    function handleEscape(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose();
-    }
-    if (isOpen) {
-      document.addEventListener('keydown', handleEscape);
-    }
-    return () => document.removeEventListener('keydown', handleEscape);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
+  }, [onClose]);
 
   const statusConfig = projeto ? getStatusConfig(projeto.status) : null;
 
@@ -247,14 +221,19 @@ export function ProjetoDetailSheet({
       />
 
       {/* Panel */}
-      <div className="relative w-[480px] max-w-full bg-white shadow-2xl border-l border-gray-200 flex flex-col animate-in slide-in-from-right duration-300">
-        {loading || !projeto ? (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={projeto?.nome ?? 'Projeto'}
+        className="relative w-[480px] max-w-full bg-white shadow-2xl border-l border-gray-200 flex flex-col animate-in slide-in-from-right duration-300">
+        {!projeto ? (
           <>
             {/* Loading Header */}
             <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4 shrink-0">
-              <div className="h-5 w-32 animate-pulse rounded bg-gray-200" />
+              <h2 className="text-lg font-semibold text-text-primary">Projeto</h2>
               <button
                 type="button"
+                autoFocus
                 onClick={onClose}
                 className="flex h-8 w-8 items-center justify-center rounded-lg text-text-tertiary transition-colors hover:bg-gray-100 hover:text-text-primary"
                 aria-label="Fechar"
@@ -262,7 +241,13 @@ export function ProjetoDetailSheet({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <LoadingSkeleton />
+            {projeto === undefined ? (
+              <LoadingSkeleton />
+            ) : (
+              <p role="alert" className="px-6 py-5 text-sm text-text-secondary">
+                Não foi possível abrir este projeto. Ele pode ter passado para outro responsável.
+              </p>
+            )}
           </>
         ) : (
           <>
@@ -282,6 +267,7 @@ export function ProjetoDetailSheet({
               </div>
               <button
                 type="button"
+                autoFocus
                 onClick={onClose}
                 className="flex h-8 w-8 items-center justify-center rounded-lg text-text-tertiary transition-colors hover:bg-gray-100 hover:text-text-primary shrink-0"
                 aria-label="Fechar"
@@ -317,14 +303,37 @@ export function ProjetoDetailSheet({
                   />
                   <InfoRow
                     label="Data de Início"
-                    value={formatDateOnly(projeto.dataInicio)}
+                    value={formatDia(projeto.dataInicio)}
                   />
+                  {projeto.dataEnvioAnalise && (
+                    <InfoRow label="Enviado para análise" value={formatDia(projeto.dataEnvioAnalise)} />
+                  )}
+                  {projeto.dataPagamento && (
+                    <InfoRow label="Pago em" value={formatDia(projeto.dataPagamento)} />
+                  )}
                   <InfoRow
                     label="Data de Criação"
                     value={formatDatetime(projeto.createdAt)}
                   />
                 </div>
               </CollapsibleSection>
+
+              {projeto.observacao && (
+                <CollapsibleSection
+                  titulo={projeto.status === 'COM_PENDENCIA' ? 'Pendência' : 'Última pendência'}
+                  icone={<AlertCircle className="h-4 w-4" />}
+                >
+                  <p className="whitespace-pre-wrap text-sm text-text-primary">{projeto.observacao}</p>
+                  <div className="mt-2">
+                    {projeto.dataOcorrencia && (
+                      <InfoRow label="Ocorrência" value={formatDia(projeto.dataOcorrencia)} />
+                    )}
+                    {projeto.dataResposta && (
+                      <InfoRow label="Resposta" value={formatDia(projeto.dataResposta)} />
+                    )}
+                  </div>
+                </CollapsibleSection>
+              )}
 
               {/* Valores - only when valorProjeto exists */}
               {projeto.valorProjeto != null && (
@@ -404,7 +413,8 @@ export function ProjetoDetailSheet({
                         </div>
                         {item.documento && (
                           <a
-                            href={`/api/documentos/download?id=${item.documento.id}`}
+                            aria-label="Baixar documento"
+                          href={`/api/documentos/download?id=${item.documento.id}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="flex h-7 w-7 items-center justify-center rounded-md text-brand-600 transition-colors hover:bg-brand-50"
@@ -412,6 +422,14 @@ export function ProjetoDetailSheet({
                           >
                             <Download className="h-3.5 w-3.5" />
                           </a>
+                        )}
+                        {!item.documento && podeEnviar && (
+                          <FileUpload
+                            compact
+                            projetoId={projeto.id}
+                            checklistItemId={item.id}
+                            onUploadComplete={carregar}
+                          />
                         )}
                       </div>
                     ))
@@ -455,6 +473,7 @@ export function ProjetoDetailSheet({
                           </p>
                         </div>
                         <a
+                          aria-label="Baixar documento"
                           href={`/api/documentos/download?id=${doc.id}`}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -467,6 +486,11 @@ export function ProjetoDetailSheet({
                     ))
                   )}
                 </div>
+                {podeEnviar && (
+                  <div className="mt-3">
+                    <FileUpload compact projetoId={projeto.id} onUploadComplete={carregar} />
+                  </div>
+                )}
               </CollapsibleSection>
 
               {/* Histórico (Timeline) */}

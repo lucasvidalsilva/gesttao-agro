@@ -7,6 +7,7 @@ import {
   type DropResult,
 } from '@hello-pangea/dnd';
 import { KanbanColumn } from '@/components/kanban/KanbanColumn';
+import { ProjetoDetailSheet } from '@/components/kanban/ProjetoDetailSheet';
 import { CriarProjetoModal } from '@/components/kanban/modals/CriarProjetoModal';
 import { UploadDocumentosPendentesModal } from '@/components/kanban/modals/UploadDocumentosPendentesModal';
 import { KANBAN_COLUMNS, isTransicaoPermitida, getModalParaTransicao } from '@/lib/kanban-rules';
@@ -81,7 +82,6 @@ export function KanbanBoard({
     [router, pathname, searchParams]
   );
   const [activeModal, setActiveModal] = useState<ActiveModal | null>(null);
-  const [selectedProjeto, setSelectedProjeto] = useState<string | null>(null);
   const [showCriarModal, setShowCriarModal] = useState(false);
   const [missingDocsModalData, setMissingDocsModalData] = useState<{
     clienteId: string;
@@ -92,9 +92,21 @@ export function KanbanBoard({
     setColumns(buildColumns(projetos));
   }, [projetos]);
 
-  const handleCardClick = useCallback((projetoId: string) => {
-    setSelectedProjeto(projetoId);
-  }, []);
+  // O projeto aberto fica no endereço: dá para voltar, atualizar e mandar o link.
+  const projetoAberto = searchParams.get('projeto');
+
+  const abrirProjeto = useCallback(
+    (projetoId: string | null) => {
+      const params = new URLSearchParams(window.location.search);
+      if (projetoId) params.set('projeto', projetoId);
+      else params.delete('projeto');
+      const url = params.size ? `${pathname}?${params}` : pathname;
+      if (projetoId) window.history.pushState(null, '', url);
+      else window.history.replaceState(null, '', url);
+    },
+    [pathname]
+  );
+  const fecharProjeto = useCallback(() => abrirProjeto(null), [abrirProjeto]);
 
   const handleDragEnd = useCallback(
     async (result: DropResult) => {
@@ -273,11 +285,20 @@ export function KanbanBoard({
             <KanbanColumn
               key={column.id}
               column={column}
-              onCardClick={handleCardClick}
+              onCardClick={abrirProjeto}
             />
           ))}
         </div>
       </DragDropContext>
+
+      {projetoAberto && (
+        <ProjetoDetailSheet
+          key={projetoAberto}
+          projetoId={projetoAberto}
+          podeEnviar={userRole !== 'VISUALIZADOR'}
+          onClose={fecharProjeto}
+        />
+      )}
 
       {/* Create Project Modal */}
       <CriarProjetoModal

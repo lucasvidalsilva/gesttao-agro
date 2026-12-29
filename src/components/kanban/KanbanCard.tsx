@@ -1,9 +1,8 @@
 'use client';
 
 import { Draggable } from '@hello-pangea/dnd';
-import { Calendar, User } from 'lucide-react';
-import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { Calendar } from 'lucide-react';
+import { formatDia } from '@/utils/format';
 
 interface KanbanCardProjeto {
   id: string;
@@ -24,11 +23,6 @@ interface KanbanCardProps {
   onClick: () => void;
 }
 
-function formatDate(date: Date | string): string {
-  const d = typeof date === 'string' ? new Date(date) : date;
-  return format(d, 'dd/MM', { locale: ptBR });
-}
-
 function getInitials(name: string | null): string {
   if (!name) return 'U';
   const parts = name.trim().split(/\s+/);
@@ -46,6 +40,9 @@ export function KanbanCard({ projeto, index, onClick }: KanbanCardProps) {
           {...provided.draggableProps}
           {...provided.dragHandleProps}
           onClick={onClick}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') onClick();
+          }}
           className={`group rounded-xl border bg-white p-4 transition-all duration-200 cursor-grab active:cursor-grabbing ${
             snapshot.isDragging
               ? 'shadow-lg border-brand-300 ring-2 ring-brand-100 rotate-[2deg]'
@@ -78,7 +75,7 @@ export function KanbanCard({ projeto, index, onClick }: KanbanCardProps) {
             <div className="flex items-center gap-1 text-text-tertiary">
               <Calendar className="h-3 w-3" />
               <span className="text-[11px] font-medium">
-                {formatDate(projeto.dataInicio)}
+                {formatDia(projeto.dataInicio).slice(0, 5)}
               </span>
             </div>
           </div>

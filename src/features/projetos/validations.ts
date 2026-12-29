@@ -92,6 +92,13 @@ export const resetarSenhaSchema = z.object({
     .max(100, "Nova senha deve ter no máximo 100 caracteres"),
 });
 
+export const distribuicaoSchema = z.object({
+  userId: z.uuid(),
+  destinos: z.array(z.object({ projetoId: z.string().min(1), responsavelId: z.uuid() })).max(5000),
+});
+
+export type Distribuicao = z.infer<typeof distribuicaoSchema>["destinos"];
+
 export type CriarProjetoInput = z.infer<typeof criarProjetoSchema>;
 export type TransicaoAnaliseInput = z.infer<typeof transicaoAnaliseSchema>;
 export type TransicaoPendenciaInput = z.infer<typeof transicaoPendenciaSchema>;

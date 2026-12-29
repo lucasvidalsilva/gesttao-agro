@@ -68,6 +68,13 @@ export const TRANSICOES_PERMITIDAS: Record<KanbanStatus, KanbanStatus[]> = {
   [KanbanStatus.PAGO]: [],
 };
 
+export function getStatusLabel(status: string): string {
+  return KANBAN_COLUMNS.find((c) => c.id === status)?.label ?? status;
+}
+
+/** Projeto em aberto é todo aquele que ainda não chegou ao fim. Precisa sempre de responsável ativo. */
+export const PROJETO_EM_ABERTO = { status: { not: KanbanStatus.PAGO as string } };
+
 /**
  * Verifica se uma transição entre dois status é permitida.
  */

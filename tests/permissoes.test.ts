@@ -194,7 +194,7 @@ describe("administração e avisos", () => {
     entrarComo("ana");
     expect(await usuarios.buscarUsuarios()).toEqual([]);
     expect(await usuarios.buscarColaboradores()).toEqual([]);
-    expect((await usuarios.desativarUsuario(ids.beto)).success).toBe(false);
+    expect((await usuarios.desativarUsuario(ids.beto, [{ projetoId: doBeto.projetoId, responsavelId: ids.ana }])).success).toBe(false);
     expect((await usuarios.resetarSenha(form({ userId: ids.beto, newPassword: "x".repeat(12) }))).success).toBe(false);
     await expect(buscarDashboardData()).rejects.toThrow("Não autorizado");
   });

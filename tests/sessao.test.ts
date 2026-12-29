@@ -125,7 +125,7 @@ it("admin cria usuário, redefine a senha e desativa", async () => {
 
   pote.clear();
   doAdmin.forEach((v, k) => pote.set(k, v));
-  expect((await desativarUsuario(userId)).success).toBe(true);
+  expect((await desativarUsuario(userId, [])).success).toBe(true);
   pote.clear();
   expect((await entrar({ email: novo, senha: "outra-senha-22" })).success).toBe(false);
 });

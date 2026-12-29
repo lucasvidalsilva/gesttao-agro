@@ -15,7 +15,7 @@ import {
   reordenarSchema,
 } from "./validations";
 import {
-  isTransicaoPermitida,
+  getStatusLabel, isTransicaoPermitida,
   CHECKLIST_DOCUMENTOS_PADRAO,
 } from "@/lib/kanban-rules";
 
@@ -57,44 +57,44 @@ export async function criarProjeto(formData: FormData): Promise<ActionResult> {
     return { success: false, error: "Cliente não encontrado" };
   }
 
-  const maxPosicao = await prisma.projeto.aggregate({
-    where: { status: "INICIAL" },
-    _max: { posicao: true },
+  const projeto = await prisma.$transaction(async (tx) => {
+    // Trava a conta: se ela estiver sendo desativada agora, espera e confere o resultado.
+    // Sem isso, o projeto nasceria no nome de quem acabou de sair.
+    const ativo = await tx.$queryRaw<unknown[]>`
+      SELECT 1 FROM "users" WHERE "id" = ${session.user.id}::uuid AND "active" FOR SHARE`;
+    if (ativo.length === 0) return null;
+
+    const maxPosicao = await tx.projeto.aggregate({
+      where: { status: "INICIAL" },
+      _max: { posicao: true },
+    });
+
+    return tx.projeto.create({
+      data: {
+        nome: parsed.data.nome,
+        clienteId: parsed.data.clienteId,
+        dataInicio: new Date(parsed.data.dataInicio),
+        responsavelId: session.user.id,
+        criadorId: session.user.id,
+        posicao: (maxPosicao._max.posicao ?? -1) + 1,
+        checklistItems: {
+          create: CHECKLIST_DOCUMENTOS_PADRAO.map((doc, ordem) => ({ ...doc, ordem })),
+        },
+        historicos: {
+          create: {
+            tipo: "CRIACAO",
+            descricao: `Projeto "${parsed.data.nome}" criado para o cliente ${clienteExists.nome}`,
+            userId: session.user.id,
+            dados: JSON.stringify({ clienteNome: clienteExists.nome, dataInicio: parsed.data.dataInicio }),
+          },
+        },
+      },
+    });
   });
 
-  const projeto = await prisma.projeto.create({
-    data: {
-      nome: parsed.data.nome,
-      clienteId: parsed.data.clienteId,
-      dataInicio: new Date(parsed.data.dataInicio),
-      responsavelId: session.user.id,
-      criadorId: session.user.id,
-      posicao: (maxPosicao._max.posicao ?? -1) + 1,
-    },
-  });
-
-  await prisma.documentoChecklist.createMany({
-    data: CHECKLIST_DOCUMENTOS_PADRAO.map((doc, index) => ({
-      nome: doc.nome,
-      descricao: doc.descricao,
-      obrigatorio: doc.obrigatorio,
-      ordem: index,
-      projetoId: projeto.id,
-    })),
-  });
-
-  await prisma.historicoEvento.create({
-    data: {
-      tipo: "CRIACAO",
-      descricao: `Projeto "${parsed.data.nome}" criado para o cliente ${clienteExists.nome}`,
-      projetoId: projeto.id,
-      userId: session.user.id,
-      dados: JSON.stringify({
-        clienteNome: clienteExists.nome,
-        dataInicio: parsed.data.dataInicio,
-      }),
-    },
-  });
+  if (!projeto) {
+    return { success: false, error: "Não autorizado" };
+  }
 
   const tiposObrigatorios = await prisma.tipoDocumento.findMany({
     where: { ativo: true, obrigatorio: true },
@@ -263,7 +263,7 @@ export async function moverCard(
     prisma.historicoEvento.create({
       data: {
         tipo: "MOVIMENTACAO",
-        descricao: `Projeto movido de "${statusAnterior}" para "${novoStatus}"`,
+        descricao: `Projeto movido de "${getStatusLabel(statusAnterior)}" para "${getStatusLabel(novoStatus)}"`,
         projetoId,
         userId: session.user.id,
         dados: JSON.stringify({ statusAnterior, statusNovo: novoStatus, ...dadosTransicao }),

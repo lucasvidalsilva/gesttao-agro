@@ -120,19 +120,19 @@ body {
    ANIMATION UTILITIES
    ============================================ */
 .animate-fade-in {
-  animation: fadeIn 0.2s ease-out forwards;
+  animation: fadeIn 0.2s ease-out backwards;
 }
 
 .animate-slide-up {
-  animation: slideUp 0.25s ease-out forwards;
+  animation: slideUp 0.25s ease-out backwards;
 }
 
 .animate-slide-right {
-  animation: slideRight 0.25s ease-out forwards;
+  animation: slideRight 0.25s ease-out backwards;
 }
 
 .animate-scale-in {
-  animation: scaleIn 0.2s ease-out forwards;
+  animation: scaleIn 0.2s ease-out backwards;
 }
 
 /* ============================================

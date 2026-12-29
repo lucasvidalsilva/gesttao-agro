@@ -53,9 +53,18 @@
 - **Por quê:** o Supabase local exige Docker no Windows.
 - **Limite:** não substitui o teste em um projeto Supabase real.
 
+## 2026-12-28: como a carteira é distribuída
+
+- **Escolha:** passar os projetos e desativar a conta acontecem juntos, tudo ou nada. Se a carteira mudar com a tela aberta, o sistema recusa e pede para conferir.
+- **Por quê:** nenhum projeto em aberto pode ficar com quem saiu.
+- **Projeto pago:** continua no nome de quem saiu, visível para o admin.
+- **Quem recebe:** admin ou colaborador com conta ativa. Visualizador não recebe.
+- **Reativar:** devolve o acesso, mas não os projetos.
+
 ## Em aberto
 
 - **Visual:** Lucas vai trazer a referência. Até lá, só segurança e fluxo.
 - **CPF por meio de projeto novo:** qualquer colaborador pode criar um projeto para qualquer cliente e, com isso, passar a ver o CPF e os documentos dele. A criação fica no histórico. Falta Lucas dizer se isso basta ou se o admin deve aprovar.
 - **Documento acima de 4 MB:** confirmar com a consultoria se é comum.
 - **Perfil Visualizador:** hoje só vê nome e contato dos clientes. Definir se ainda serve.
+- **Trocar o responsável sem ninguém sair (férias, excesso de trabalho):** ainda não existe. Definir se entra na versão 1.

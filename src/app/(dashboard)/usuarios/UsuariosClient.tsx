@@ -12,8 +12,9 @@ import {
   X,
   Loader2,
 } from "lucide-react";
-import { criarUsuario, resetarSenha, desativarUsuario } from "@/features/usuarios/actions";
+import { criarUsuario, resetarSenha, reativarUsuario } from "@/features/usuarios/actions";
 import { SENHA_MINIMA } from "@/features/projetos/validations";
+import DesativarModal from "./DesativarModal";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -48,20 +49,23 @@ const roleBadgeColors: Record<string, string> = {
 
 export default function UsuariosClient({
   usuarios,
+  usuarioAtualId,
 }: {
   usuarios: Usuario[];
+  usuarioAtualId: string;
 }) {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState<string | null>(null);
+  const [desativando, setDesativando] = useState<Usuario | null>(null);
   const [loading, setLoading] = useState<string | null>(null);
 
-  async function handleToggleActive(userId: string) {
+  async function handleReativar(userId: string) {
     setLoading(userId);
-    const result = await desativarUsuario(userId);
+    const result = await reativarUsuario(userId);
     if (result.success) {
-      toast.success("Status do usuário atualizado");
+      toast.success("Conta reativada");
     } else {
-      toast.error(result.error || "Erro ao atualizar usuário");
+      toast.error(result.error || "Erro ao reativar a conta");
     }
     setLoading(null);
   }
@@ -98,7 +102,7 @@ export default function UsuariosClient({
                 Perfil
               </th>
               <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-6 py-4">
-                Projetos
+                Em aberto
               </th>
               <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider px-6 py-4">
                 Status
@@ -182,10 +186,14 @@ export default function UsuariosClient({
                       <KeyRound className="w-4 h-4" />
                     </button>
                     <button
-                      onClick={() => handleToggleActive(user.id)}
-                      disabled={loading === user.id}
+                      onClick={() => (user.active ? setDesativando(user) : handleReativar(user.id))}
+                      disabled={loading === user.id || user.id === usuarioAtualId}
                       className="p-2 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors disabled:opacity-50"
-                      title={user.active ? "Desativar" : "Ativar"}
+                      title={
+                        user.id === usuarioAtualId
+                          ? "Você não pode desativar a própria conta"
+                          : `${user.active ? "Desativar" : "Reativar"} ${user.name}`
+                      }
                     >
                       {loading === user.id ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -212,6 +220,10 @@ export default function UsuariosClient({
       {/* Create Modal */}
       {showCreateModal && (
         <CreateUserModal onClose={() => setShowCreateModal(false)} />
+      )}
+
+      {desativando && (
+        <DesativarModal usuario={desativando} onClose={() => setDesativando(null)} />
       )}
 
       {/* Reset Password Modal */}

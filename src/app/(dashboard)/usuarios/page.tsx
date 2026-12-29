@@ -8,9 +8,9 @@ export const metadata = {
 };
 
 export default async function UsuariosPage() {
-  await requireAdmin();
+  const session = await requireAdmin();
   const usuarios = await buscarUsuarios();
-  return <UsuariosClient usuarios={usuarios} />;
+  return <UsuariosClient usuarios={usuarios} usuarioAtualId={session.user.id} />;
 }
 
 

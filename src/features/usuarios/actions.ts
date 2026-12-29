@@ -5,7 +5,15 @@ import { auth } from "@/auth";
 import { revalidatePath } from "next/cache";
 import { supabaseAdmin, supabaseDaSessao } from "@/lib/supabase/servidor";
 import { dentroDoLimite } from "@/lib/rate-limit";
-import { criarUsuarioSchema, resetarSenhaSchema } from "@/features/projetos/validations";
+import {
+  criarUsuarioSchema,
+  distribuicaoSchema,
+  resetarSenhaSchema,
+  type Distribuicao,
+} from "@/features/projetos/validations";
+import { PROJETO_EM_ABERTO } from "@/lib/kanban-rules";
+import type { Prisma } from "@prisma/client";
+import { z } from "zod";
 
 type ActionResult = {
   success: boolean;
@@ -130,32 +138,146 @@ export async function resetarSenha(formData: FormData): Promise<ActionResult> {
   return { success: true };
 }
 
-export async function desativarUsuario(userId: string): Promise<ActionResult> {
+const podeReceber: Prisma.UserWhereInput = { active: true, role: { in: ["ADMIN", "COLABORADOR"] } };
+
+/** Projetos em aberto de uma pessoa e quem pode recebê-los. */
+export async function buscarCarteira(userId: string) {
   const session = await auth();
-  if (!session?.user?.id || session.user.role !== "ADMIN") {
+  if (!session || session.user.role !== "ADMIN" || !z.uuid().safeParse(userId).success) return null;
+
+  const [projetos, pagos, destinatarios] = await Promise.all([
+    prisma.projeto.findMany({
+      where: { responsavelId: userId, ...PROJETO_EM_ABERTO },
+      select: { id: true, nome: true, status: true, cliente: { select: { nome: true } } },
+      orderBy: [{ cliente: { nome: "asc" } }, { nome: "asc" }],
+    }),
+    prisma.projeto.count({ where: { responsavelId: userId, NOT: PROJETO_EM_ABERTO } }),
+    prisma.user.findMany({
+      where: { AND: [podeReceber, { id: { not: userId } }] },
+      select: { id: true, name: true, _count: { select: { projetosResponsavel: { where: PROJETO_EM_ABERTO } } } },
+      orderBy: { name: "asc" },
+    }),
+  ]);
+
+  return {
+    projetos,
+    pagos,
+    destinatarios: destinatarios.map((d) => ({ id: d.id, name: d.name, emAberto: d._count.projetosResponsavel })),
+  };
+}
+
+/** Erro que pode ser mostrado ao usuário. Lançado para desfazer a transação. */
+class RegraDescumprida extends Error {}
+
+/**
+ * Passa todos os projetos em aberto adiante e desativa a conta, tudo ou nada.
+ * Se a carteira mudou desde que a tela foi aberta, nada é gravado.
+ */
+export async function desativarUsuario(userId: string, destinos: Distribuicao): Promise<ActionResult> {
+  const session = await auth();
+  if (!session || session.user.role !== "ADMIN") {
     return { success: false, error: "Não autorizado" };
   }
 
-  if (userId === session.user.id) {
+  const parsed = distribuicaoSchema.safeParse({ userId, destinos });
+  if (!parsed.success) return { success: false, error: "Dados inválidos" };
+
+  const quemSai = parsed.data.userId;
+  if (quemSai === session.user.id) {
     return { success: false, error: "Não é possível desativar sua própria conta" };
   }
 
-  const user = await prisma.user.findUnique({ where: { id: userId } });
-  if (!user) {
-    return { success: false, error: "Usuário não encontrado" };
+  const destinoDe = new Map(parsed.data.destinos.map((d) => [d.projetoId, d.responsavelId]));
+
+  try {
+    await prisma.$transaction(
+      async (tx) => {
+        // Desativar primeiro trava a conta: nenhum projeto novo entra na carteira a partir daqui.
+        const [saiu] = await tx.user.updateManyAndReturn({
+          where: { id: quemSai, active: true },
+          data: { active: false },
+        });
+        if (!saiu) throw new RegraDescumprida("Esta conta já está desativada");
+
+        // Quem recebe não pode ser desativado no meio do caminho, nem quem está mandando.
+        const envolvidos = [...new Set([session.user.id, ...destinoDe.values()])];
+        const ativos = await tx.$queryRaw<{ id: string; name: string; role: string }[]>`
+          SELECT "id", "name", "role" FROM "users"
+          WHERE "id" = ANY(${envolvidos}::uuid[]) AND "active" ORDER BY "id" FOR SHARE`;
+        const ativoPorId = new Map(ativos.map((u) => [u.id, u]));
+
+        if (ativoPorId.get(session.user.id)?.role !== "ADMIN") throw new RegraDescumprida("Não autorizado");
+
+        const abertos = await tx.projeto.findMany({
+          where: { responsavelId: quemSai, ...PROJETO_EM_ABERTO },
+          select: { id: true },
+        });
+        if (abertos.length !== destinoDe.size || abertos.some((p) => !destinoDe.has(p.id))) {
+          throw new RegraDescumprida("Os projetos em aberto mudaram. Confira a lista de novo.");
+        }
+
+        const porDestino = Map.groupBy(abertos, (p) => destinoDe.get(p.id)!);
+        for (const [responsavelId, projetos] of porDestino) {
+          const novo = ativoPorId.get(responsavelId);
+          if (!novo || novo.role === "VISUALIZADOR") {
+            throw new RegraDescumprida("Uma das pessoas escolhidas não pode receber projetos. Confira a lista de novo.");
+          }
+          await tx.projeto.updateMany({
+            where: { id: { in: projetos.map((p) => p.id) } },
+            data: { responsavelId },
+          });
+          await tx.historicoEvento.createMany({
+            data: projetos.map((p) => ({
+              tipo: "ALTERACAO",
+              descricao: `Responsável alterado de ${saiu.name} para ${novo.name}, pela saída de ${saiu.name}`,
+              projetoId: p.id,
+              userId: session.user.id,
+              dados: JSON.stringify({ de: quemSai, para: responsavelId }),
+            })),
+          });
+        }
+
+        await tx.historicoEvento.create({
+          data: {
+            tipo: "ALTERACAO",
+            descricao: `Colaborador "${saiu.name}" desativado, com ${abertos.length} projeto(s) em aberto passado(s) adiante`,
+            userId: session.user.id,
+            dados: JSON.stringify({ userId: quemSai, projetos: abertos.length }),
+          },
+        });
+      },
+      { timeout: 15_000 }
+    );
+  } catch (e) {
+    if (e instanceof RegraDescumprida) return { success: false, error: e.message };
+    console.error("Falha ao desativar usuário:", e);
+    return { success: false, error: "Não foi possível concluir. Nada foi alterado, tente de novo." };
   }
 
-  const updatedUser = await prisma.user.update({
-    where: { id: userId },
-    data: { active: !user.active },
+  revalidatePath("/usuarios");
+  revalidatePath("/projetos");
+  return { success: true };
+}
+
+export async function reativarUsuario(userId: string): Promise<ActionResult> {
+  const session = await auth();
+  if (!session || session.user.role !== "ADMIN") {
+    return { success: false, error: "Não autorizado" };
+  }
+  if (!z.uuid().safeParse(userId).success) return { success: false, error: "Dados inválidos" };
+
+  const [voltou] = await prisma.user.updateManyAndReturn({
+    where: { id: userId, active: false },
+    data: { active: true },
   });
+  if (!voltou) return { success: false, error: "Esta conta já está ativa" };
 
   await prisma.historicoEvento.create({
     data: {
       tipo: "ALTERACAO",
-      descricao: `Colaborador "${updatedUser.name}" ${updatedUser.active ? "ativado" : "desativado"} no sistema`,
+      descricao: `Colaborador "${voltou.name}" reativado`,
       userId: session.user.id,
-      dados: JSON.stringify({ userId: updatedUser.id, email: updatedUser.email, active: updatedUser.active }),
+      dados: JSON.stringify({ userId }),
     },
   });
 
@@ -178,7 +300,7 @@ export async function buscarUsuarios() {
       active: true,
       createdAt: true,
       _count: {
-        select: { projetosResponsavel: true },
+        select: { projetosResponsavel: { where: PROJETO_EM_ABERTO } },
       },
     },
     orderBy: { name: "asc" },

@@ -71,6 +71,14 @@ export function formatData(date: Date | string): string {
 }
 
 /**
+ * Data escolhida em calendário (sem hora), gravada como meia-noite UTC.
+ * Usar o fuso do Brasil aqui mostraria o dia anterior.
+ */
+export function formatDia(date: Date | string): string {
+  return new Date(date).toISOString().slice(0, 10).split("-").reverse().join("/");
+}
+
+/**
  * Converte uma data para o formato DD/MM/YYYY HH:mm.
  */
 export function formatDataHora(date: Date | string): string {

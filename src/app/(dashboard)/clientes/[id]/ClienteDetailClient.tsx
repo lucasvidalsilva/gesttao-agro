@@ -18,7 +18,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { formatCPFCNPJ, formatTelefone, formatData } from "@/utils/format";
+import { formatCPFCNPJ, formatTelefone, formatDia, formatData } from "@/utils/format";
 import { KANBAN_COLUMNS } from "@/lib/kanban-rules";
 import { TAMANHO_MAXIMO_MB } from "@/lib/arquivos";
 import ClienteFormModal from "@/components/forms/ClienteFormModal";
@@ -172,7 +172,7 @@ export default function ClienteDetailClient({ cliente, tiposDocumentos }: Client
     {
       icon: Calendar,
       label: "Data de Nascimento",
-      value: cliente.dataNascimento ? formatData(cliente.dataNascimento) : null,
+      value: cliente.dataNascimento ? formatDia(cliente.dataNascimento) : null,
     },
     {
       icon: MapPin,
@@ -274,7 +274,7 @@ export default function ClienteDetailClient({ cliente, tiposDocumentos }: Client
               return (
                 <Link
                   key={projeto.id}
-                  href={`/projetos`}
+                  href={`/projetos?projeto=${projeto.id}`}
                   className="group flex items-center justify-between rounded-xl border border-border p-4 transition-all duration-200 hover:border-brand-200 hover:bg-brand-50/30 hover:shadow-sm"
                 >
                   <div className="flex items-center gap-3 min-w-0">

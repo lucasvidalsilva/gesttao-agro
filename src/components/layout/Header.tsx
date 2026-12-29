@@ -194,7 +194,7 @@ export function Header({ userName, userRole }: HeaderProps) {
                           {notifications.pendencias.map((projeto) => (
                             <Link
                               key={projeto.id}
-                              href="/projetos"
+                              href={`/projetos?projeto=${projeto.id}`}
                               className="block p-2.5 rounded-xl border border-border hover:bg-surface-secondary transition-colors"
                               onClick={() => setShowNotifications(false)}
                             >
