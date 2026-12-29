@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
+import type { Etapa } from "@prisma/client";
+import { EtapasEditor } from "./EtapasEditor";
 import { Plus, Trash2, ShieldCheck, ShieldAlert, Loader2, FileText, Check, X } from "lucide-react";
 import {
   criarTipoDocumento,
@@ -17,7 +19,13 @@ interface TipoDocumento {
   ativo: boolean;
 }
 
-export function ConfiguracoesClient({ initialTiposDocumentos }: { initialTiposDocumentos: TipoDocumento[] }) {
+export function ConfiguracoesClient({
+  initialTiposDocumentos,
+  etapas,
+}: {
+  initialTiposDocumentos: TipoDocumento[];
+  etapas: Etapa[];
+}) {
   const [tipos, setTipos] = useState<TipoDocumento[]>(initialTiposDocumentos);
   const [loading, setLoading] = useState(false);
 
@@ -81,6 +89,8 @@ export function ConfiguracoesClient({ initialTiposDocumentos }: { initialTiposDo
           Gerencie os parâmetros globais do sistema.
         </p>
       </div>
+
+      <EtapasEditor etapas={etapas} />
 
       <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
         {/* Formulário de Criação */}

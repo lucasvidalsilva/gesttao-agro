@@ -44,7 +44,7 @@ if (vazio) {
     await prisma.cliente.create({
       data: {
         nome: `Produtor Exemplo ${i + 1}`, cpfCnpj: String(10000000000 + i), telefone: "62900000000",
-        projetos: { create: { nome: `Custeio exemplo ${i + 1}`, status: etapas[i % 5], dataInicio: new Date(), responsavelId: dono, criadorId: dono, posicao: i } },
+        projetos: { create: { nome: `Custeio exemplo ${i + 1}`, etapaId: etapas[i % 5], dataInicio: new Date(), responsavelId: dono, criadorId: dono, posicao: i } },
       },
     });
   }

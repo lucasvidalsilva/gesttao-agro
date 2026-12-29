@@ -1,17 +1,13 @@
 "use client";
 
 import {
-  BarChart3,
   TrendingUp,
   Users,
   FolderKanban,
-  Clock,
   CheckCircle2,
-  AlertCircle,
-  DollarSign,
   ArrowUpRight,
 } from "lucide-react";
-import { KANBAN_COLUMNS } from "@/lib/kanban-rules";
+import { corDaEtapa, ehFinal } from "@/lib/etapas";
 import { formatMoeda } from "@/utils/format";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -19,11 +15,11 @@ import { ptBR } from "date-fns/locale";
 interface DashboardData {
   totalProjetos: number;
   totalClientes: number;
-  projetosPorStatus: Record<string, number>;
+  etapas: Array<{ id: string; nome: string; cor: string; tipo: string; _count: { projetos: number } }>;
   projetosRecentes: Array<{
     id: string;
     nome: string;
-    status: string;
+    etapa: { nome: string; cor: string };
     updatedAt: Date;
     valorProjeto: number | null;
     cliente: { nome: string };
@@ -36,15 +32,10 @@ interface DashboardData {
   }>;
 }
 
-const statusIcons: Record<string, React.ReactNode> = {
-  INICIAL: <Clock className="w-5 h-5" />,
-  EM_ANALISE: <BarChart3 className="w-5 h-5" />,
-  COM_PENDENCIA: <AlertCircle className="w-5 h-5" />,
-  LIBERADO: <CheckCircle2 className="w-5 h-5" />,
-  PAGO: <DollarSign className="w-5 h-5" />,
-};
-
 export default function DashboardClient({ data }: { data: DashboardData }) {
+  const somar = (vale: (tipo: string) => boolean) =>
+    data.etapas.reduce((total, e) => (vale(e.tipo) ? total + e._count.projetos : total), 0);
+
   const kpiCards = [
     {
       title: "Total de Projetos",
@@ -63,18 +54,17 @@ export default function DashboardClient({ data }: { data: DashboardData }) {
       textColor: "text-blue-700",
     },
     {
-      title: "Em Andamento",
+      title: "Em Aberto",
       value:
-        (data.projetosPorStatus["EM_ANALISE"] || 0) +
-        (data.projetosPorStatus["COM_PENDENCIA"] || 0),
+        somar((tipo) => !ehFinal(tipo)),
       icon: <TrendingUp className="w-6 h-6" />,
       color: "from-amber-500 to-orange-600",
       bgLight: "bg-amber-50",
       textColor: "text-amber-700",
     },
     {
-      title: "Concluídos (Pagos)",
-      value: data.projetosPorStatus["PAGO"] || 0,
+      title: "Pagos",
+      value: somar((tipo) => tipo === "PAGAMENTO"),
       icon: <CheckCircle2 className="w-6 h-6" />,
       color: "from-emerald-500 to-teal-600",
       bgLight: "bg-emerald-50",
@@ -119,30 +109,31 @@ export default function DashboardClient({ data }: { data: DashboardData }) {
         {/* Status Distribution */}
         <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
           <h2 className="text-lg font-semibold text-gray-900 mb-6">
-            Projetos por Status
+            Projetos por Etapa
           </h2>
           <div className="space-y-4">
-            {KANBAN_COLUMNS.map((col) => {
-              const count = data.projetosPorStatus[col.id] || 0;
+            {data.etapas.map((etapa) => {
+              const count = etapa._count.projetos;
+              const cor = corDaEtapa(etapa.cor);
               const percentage =
                 data.totalProjetos > 0
                   ? (count / data.totalProjetos) * 100
                   : 0;
               return (
-                <div key={col.id} className="flex items-center gap-4">
+                <div key={etapa.id} className="flex items-center gap-4">
                   <div className="w-32 flex items-center gap-2">
                     <div
-                      className={`w-3 h-3 rounded-full ${col.bgColor}`}
+                      className={`w-3 h-3 shrink-0 rounded-full ${cor.ponto}`}
                     />
                     <span className="text-sm text-gray-600 truncate">
-                      {col.label}
+                      {etapa.nome}
                     </span>
                   </div>
                   <div className="flex-1">
                     <div className="w-full bg-gray-100 rounded-full h-3">
                       <div
-                        className={`h-3 rounded-full transition-all duration-500 ${col.bgColor}`}
-                        style={{ width: `${Math.max(percentage, 2)}%` }}
+                        className={`h-3 rounded-full transition-all duration-500 ${cor.ponto}`}
+                        style={{ width: `${percentage}%` }}
                       />
                     </div>
                   </div>
@@ -215,7 +206,7 @@ export default function DashboardClient({ data }: { data: DashboardData }) {
                   Responsável
                 </th>
                 <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider pb-3">
-                  Status
+                  Etapa
                 </th>
                 <th className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider pb-3">
                   Valor
@@ -227,9 +218,7 @@ export default function DashboardClient({ data }: { data: DashboardData }) {
             </thead>
             <tbody className="divide-y divide-gray-50">
               {data.projetosRecentes.map((projeto) => {
-                const column = KANBAN_COLUMNS.find(
-                  (c) => c.id === projeto.status
-                );
+                const cor = corDaEtapa(projeto.etapa.cor);
                 return (
                   <tr
                     key={projeto.id}
@@ -252,10 +241,9 @@ export default function DashboardClient({ data }: { data: DashboardData }) {
                     </td>
                     <td className="py-3 pr-4">
                       <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${column?.bgColor || "bg-gray-100"} ${column?.textColor || "text-gray-600"}`}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${cor.fundo} ${cor.texto}`}
                       >
-                        {statusIcons[projeto.status]}
-                        {column?.label || projeto.status}
+                        {projeto.etapa.nome}
                       </span>
                     </td>
                     <td className="py-3 pr-4">

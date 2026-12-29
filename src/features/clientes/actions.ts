@@ -164,7 +164,7 @@ export async function buscarClientes() {
       telefone: true,
       email: true,
       cpfCnpj: true,
-      projetos: { where: visiveis, select: { id: true, nome: true, status: true } },
+      projetos: { where: visiveis, select: { id: true, nome: true } },
     },
     orderBy: { nome: "asc" },
   });
@@ -184,7 +184,7 @@ export async function buscarClienteDetalhe(clienteId: string) {
     include: {
       projetos: {
         where: projetosVisiveis(session.user),
-        include: { responsavel: { select: { name: true } } },
+        include: { responsavel: { select: { name: true } }, etapa: { select: { nome: true, cor: true } } },
         orderBy: { createdAt: "desc" },
       },
       // Documentos do cadastro do cliente. Os de projeto ficam no projeto.

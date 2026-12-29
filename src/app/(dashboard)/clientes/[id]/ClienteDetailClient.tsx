@@ -19,15 +19,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { formatCPFCNPJ, formatTelefone, formatDia, formatData } from "@/utils/format";
-import { KANBAN_COLUMNS } from "@/lib/kanban-rules";
+import { corDaEtapa } from "@/lib/etapas";
 import { TAMANHO_MAXIMO_MB } from "@/lib/arquivos";
 import ClienteFormModal from "@/components/forms/ClienteFormModal";
-import type { KanbanStatus } from "@/types";
 
 interface ProjetoItem {
   id: string;
   nome: string;
-  status: string;
+  etapa: { nome: string; cor: string };
   dataInicio: Date | string;
   createdAt: Date | string;
   responsavel: {
@@ -69,10 +68,6 @@ interface ClienteData {
 interface ClienteDetailClientProps {
   cliente: ClienteData;
   tiposDocumentos: TipoDocumento[];
-}
-
-function getStatusConfig(status: string) {
-  return KANBAN_COLUMNS.find((col) => col.id === status) ?? KANBAN_COLUMNS[0];
 }
 
 function formatFileSize(bytes: number): string {
@@ -270,7 +265,7 @@ export default function ClienteDetailClient({ cliente, tiposDocumentos }: Client
         ) : (
           <div className="space-y-3">
             {cliente.projetos.map((projeto) => {
-              const statusConfig = getStatusConfig(projeto.status);
+              const cor = corDaEtapa(projeto.etapa.cor);
               return (
                 <Link
                   key={projeto.id}
@@ -292,9 +287,9 @@ export default function ClienteDetailClient({ cliente, tiposDocumentos }: Client
                   </div>
 
                   <span
-                    className={`flex-shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${statusConfig.bgColor} ${statusConfig.textColor}`}
+                    className={`flex-shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${cor.fundo} ${cor.texto}`}
                   >
-                    {statusConfig.label}
+                    {projeto.etapa.nome}
                   </span>
                 </Link>
               );

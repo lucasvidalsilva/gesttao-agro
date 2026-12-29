@@ -6,7 +6,6 @@ vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { KanbanStatus } from "@/types";
 import * as projetos from "@/features/projetos/actions";
 import * as clientes from "@/features/clientes/actions";
 import * as usuarios from "@/features/usuarios/actions";
@@ -105,15 +104,15 @@ describe("projetos", () => {
 
   it("quem não é responsável não move nem reordena", async () => {
     entrarComo("ana");
-    const mover = await projetos.moverCard(doBeto.projetoId, KanbanStatus.EM_ANALISE, form({ dataEnvioAnalise: "2026-12-29" }));
+    const mover = await projetos.moverCard(doBeto.projetoId, "EM_ANALISE", form({ dataEnvioAnalise: "2026-12-29" }));
     const ordenar = await projetos.reordenarCards([{ id: doBeto.projetoId, posicao: 9 }]);
     expect([mover.success, ordenar.success]).toEqual([false, false]);
-    expect(await prisma.projeto.findFirstOrThrow()).toMatchObject({ status: "INICIAL", posicao: 0 });
+    expect(await prisma.projeto.findFirstOrThrow()).toMatchObject({ etapaId: "INICIAL", posicao: 0 });
   });
 
   it("o responsável move, e a mudança entra no histórico", async () => {
     entrarComo("beto");
-    expect(await projetos.moverCard(doBeto.projetoId, KanbanStatus.EM_ANALISE, form({ dataEnvioAnalise: "2026-12-29" }))).toMatchObject({ success: true });
+    expect(await projetos.moverCard(doBeto.projetoId, "EM_ANALISE", form({ dataEnvioAnalise: "2026-12-29" }))).toMatchObject({ success: true });
     expect(await prisma.historicoEvento.count({ where: { tipo: "MOVIMENTACAO" } })).toBe(1);
   });
 
@@ -180,7 +179,7 @@ describe("documentos", () => {
 
 describe("administração e avisos", () => {
   it("avisos só trazem o que é da pessoa", async () => {
-    await prisma.projeto.updateMany({ data: { status: "COM_PENDENCIA" } });
+    await prisma.projeto.updateMany({ data: { etapaId: "COM_PENDENCIA" } });
     await prisma.historicoEvento.create({ data: { tipo: "OBSERVACAO", descricao: "x", userId: ids.beto, projetoId: doBeto.projetoId } });
     await prisma.historicoEvento.create({ data: { tipo: "ALTERACAO", descricao: "geral", userId: ids.admin } });
     entrarComo("ana");

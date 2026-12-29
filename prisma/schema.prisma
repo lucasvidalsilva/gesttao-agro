@@ -27,9 +27,9 @@ model User {
 
 /// Contador de tentativas por janela de tempo, compartilhado entre instâncias do servidor.
 model LimiteUso {
-  chave     String   @id
-  contagem  Int
-  expiraEm  DateTime
+  chave    String   @id
+  contagem Int
+  expiraEm DateTime
 
   @@map("limites_uso")
 }
@@ -52,34 +52,37 @@ model Cliente {
 }
 
 model Projeto {
-  id               String               @id @default(cuid())
-  nome             String
-  status           String               @default("INICIAL")
-  dataInicio       DateTime
-  dataEnvioAnalise DateTime?
-  dataResposta     DateTime?
-  dataOcorrencia   DateTime?
-  observacao       String?
-  valorProjeto     Float?
-  comissao         Float?
-  dataPagamento    DateTime?
-  posicao          Int                  @default(0)
-  createdAt        DateTime             @default(now())
-  updatedAt        DateTime             @updatedAt
-  clienteId        String
-  responsavelId    String @db.Uuid
-  criadorId        String @db.Uuid
-  checklistItems   DocumentoChecklist[]
-  documentos       DocumentoUpload[]    @relation("ProjetoDocumentos")
-  historicos       HistoricoEvento[]
-  cliente          Cliente              @relation(fields: [clienteId], references: [id])
-  criador          User                 @relation("ProjetoCriador", fields: [criadorId], references: [id])
-  responsavel      User                 @relation("ProjetoResponsavel", fields: [responsavelId], references: [id])
-  transicoes       TransicaoKanban[]
+  id                  String               @id @default(cuid())
+  nome                String
+  etapaId             String               @default("INICIAL")
+  etapa               Etapa                @relation(fields: [etapaId], references: [id])
+  dataInicio          DateTime
+  dataEnvioAnalise    DateTime?
+  dataResposta        DateTime?
+  dataOcorrencia      DateTime?
+  observacao          String?
+  valorProjeto        Float?
+  comissao            Float?
+  dataPagamento       DateTime?
+  motivoEncerramento  String?
+  detalheEncerramento String?
+  posicao             Int                  @default(0)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  clienteId           String
+  responsavelId       String               @db.Uuid
+  criadorId           String               @db.Uuid
+  checklistItems      DocumentoChecklist[]
+  documentos          DocumentoUpload[]    @relation("ProjetoDocumentos")
+  historicos          HistoricoEvento[]
+  cliente             Cliente              @relation(fields: [clienteId], references: [id])
+  criador             User                 @relation("ProjetoCriador", fields: [criadorId], references: [id])
+  responsavel         User                 @relation("ProjetoResponsavel", fields: [responsavelId], references: [id])
+  transicoes          TransicaoKanban[]
 
   @@index([responsavelId])
   @@index([clienteId])
-  @@index([status, posicao])
+  @@index([etapaId, posicao])
   @@map("projetos")
 }
 
@@ -106,7 +109,7 @@ model DocumentoUpload {
   tamanho         Int
   tipo            String
   createdAt       DateTime            @default(now())
-  uploadPorId     String @db.Uuid
+  uploadPorId     String              @db.Uuid
   projetoId       String?
   clienteId       String?
   checklistItemId String?             @unique
@@ -135,28 +138,46 @@ model TipoDocumento {
   @@map("tipos_documentos")
 }
 
-model TransicaoKanban {
-  id             String       @id @default(cuid())
-  statusAnterior String
-  statusNovo     String
-  dados          String?
-  createdAt      DateTime     @default(now())
-  projetoId      String
-  projeto        Projeto      @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+model Etapa {
+  id        String    @id @default(cuid())
+  nome      String    @unique
+  cor       String
+  /// O que a etapa pede e se é final. Valores em src/lib/etapas.ts.
+  tipo      String
+  ordem     Int
+  createdAt DateTime  @default(now())
+  projetos  Projeto[]
 
+  @@map("etapas")
+}
+
+model TransicaoKanban {
+  id              String    @id @default(cuid())
+  /// Sem chave estrangeira: a etapa pode ser excluída depois.
+  etapaAnteriorId String
+  etapaNovaId     String
+  dados           String?
+  /// Valores que o projeto tinha antes, usados para desfazer.
+  anterior        String?
+  desfeitaEm      DateTime?
+  createdAt       DateTime  @default(now())
+  projetoId       String
+  projeto         Projeto   @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+
+  @@index([projetoId, createdAt])
   @@map("transicoes_kanban")
 }
 
 model HistoricoEvento {
-  id        String     @id @default(cuid())
+  id        String   @id @default(cuid())
   tipo      String
   descricao String
   dados     String?
-  createdAt DateTime   @default(now())
+  createdAt DateTime @default(now())
   projetoId String?
-  userId    String @db.Uuid
-  projeto   Projeto?   @relation(fields: [projetoId], references: [id], onDelete: Cascade)
-  user      User       @relation(fields: [userId], references: [id])
+  userId    String   @db.Uuid
+  projeto   Projeto? @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id])
 
   @@index([projetoId, createdAt])
   @@map("historico_eventos")

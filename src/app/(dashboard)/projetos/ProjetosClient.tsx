@@ -1,6 +1,7 @@
 "use client";
 
 import KanbanBoard from "@/components/kanban/KanbanBoard";
+import type { Etapa } from "@prisma/client";
 import type { ProjetoCard } from "@/types";
 
 interface Cliente {
@@ -18,12 +19,14 @@ interface Colaborador {
 
 export default function ProjetosClient({
   projetos,
+  etapas,
   clientes,
   colaboradores,
   selectedCollaboratorId,
   userRole,
 }: {
   projetos: ProjetoCard[];
+  etapas: Etapa[];
   clientes: Cliente[];
   colaboradores: Colaborador[];
   selectedCollaboratorId: string;
@@ -31,7 +34,8 @@ export default function ProjetosClient({
 }) {
   return (
     <KanbanBoard 
-      projetos={projetos} 
+      projetos={projetos}
+      etapas={etapas}
       clientes={clientes} 
       colaboradores={colaboradores}
       selectedCollaboratorId={selectedCollaboratorId}

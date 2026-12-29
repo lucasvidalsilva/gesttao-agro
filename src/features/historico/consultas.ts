@@ -10,15 +10,15 @@ export async function buscarDashboardData() {
 
   const [
     totalProjetos,
-    projetosPorStatus,
+    etapas,
     projetosRecentes,
     totalClientes,
     colaboradores,
   ] = await Promise.all([
     prisma.projeto.count(),
-    prisma.projeto.groupBy({
-      by: ["status"],
-      _count: { status: true },
+    prisma.etapa.findMany({
+      orderBy: { ordem: "asc" },
+      include: { _count: { select: { projetos: true } } },
     }),
     prisma.projeto.findMany({
       take: 10,
@@ -26,7 +26,7 @@ export async function buscarDashboardData() {
       select: {
         id: true,
         nome: true,
-        status: true,
+        etapa: { select: { nome: true, cor: true } },
         updatedAt: true,
         valorProjeto: true,
         cliente: { select: { nome: true } },
@@ -46,22 +46,10 @@ export async function buscarDashboardData() {
     }),
   ]);
 
-  const statusMap: Record<string, number> = {
-    INICIAL: 0,
-    EM_ANALISE: 0,
-    COM_PENDENCIA: 0,
-    LIBERADO: 0,
-    PAGO: 0,
-  };
-
-  projetosPorStatus.forEach((item) => {
-    statusMap[item.status] = item._count.status;
-  });
-
   return {
     totalProjetos,
     totalClientes,
-    projetosPorStatus: statusMap,
+    etapas,
     projetosRecentes,
     colaboradores,
   };

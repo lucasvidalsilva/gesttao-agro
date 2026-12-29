@@ -2,22 +2,14 @@
 
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
-import { podeEscrever, projetosVisiveis } from "@/lib/permissoes";
-import type { Prisma } from "@prisma/client";
+import { ehAdmin, podeEscrever, projetosVisiveis } from "@/lib/permissoes";
+import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
-import { KanbanStatus, ProjetoCard, ProjetoComRelacoes } from "@/types";
-import {
-  criarProjetoSchema,
-  transicaoAnaliseSchema,
-  transicaoPendenciaSchema,
-  transicaoLiberadoSchema,
-  transicaoPagoSchema,
-  reordenarSchema,
-} from "./validations";
-import {
-  getStatusLabel, isTransicaoPermitida,
-  CHECKLIST_DOCUMENTOS_PADRAO,
-} from "@/lib/kanban-rules";
+import { ProjetoCard } from "@/types";
+import { camposDaEtapa, criarProjetoSchema, pagamentoComValores, reordenarSchema } from "./validations";
+import { impedimento, nomeDoMotivo } from "@/lib/etapas";
+import { CHECKLIST_DOCUMENTOS_PADRAO } from "@/lib/kanban-rules";
+import { falha, RegraDescumprida } from "@/lib/regra";
 
 type ActionResult = {
   success: boolean;
@@ -64,10 +56,7 @@ export async function criarProjeto(formData: FormData): Promise<ActionResult> {
       SELECT 1 FROM "users" WHERE "id" = ${session.user.id}::uuid AND "active" FOR SHARE`;
     if (ativo.length === 0) return null;
 
-    const maxPosicao = await tx.projeto.aggregate({
-      where: { status: "INICIAL" },
-      _max: { posicao: true },
-    });
+    const inicial = await tx.etapa.findFirstOrThrow({ where: { tipo: "INICIAL" } });
 
     return tx.projeto.create({
       data: {
@@ -76,7 +65,8 @@ export async function criarProjeto(formData: FormData): Promise<ActionResult> {
         dataInicio: new Date(parsed.data.dataInicio),
         responsavelId: session.user.id,
         criadorId: session.user.id,
-        posicao: (maxPosicao._max.posicao ?? -1) + 1,
+        etapaId: inicial.id,
+        posicao: await proximaPosicao(tx, inicial.id),
         checklistItems: {
           create: CHECKLIST_DOCUMENTOS_PADRAO.map((doc, ordem) => ({ ...doc, ordem })),
         },
@@ -96,180 +86,195 @@ export async function criarProjeto(formData: FormData): Promise<ActionResult> {
     return { success: false, error: "Não autorizado" };
   }
 
-  const tiposObrigatorios = await prisma.tipoDocumento.findMany({
-    where: { ativo: true, obrigatorio: true },
-  });
-  const documentosCliente = await prisma.documentoUpload.findMany({
-    where: { clienteId: parsed.data.clienteId },
-    select: { tipoDocumentoId: true },
-  });
-  const enviadoIds = new Set(documentosCliente.map(d => d.tipoDocumentoId).filter(Boolean));
-  const missingDocuments = tiposObrigatorios.filter(t => !enviadoIds.has(t.id));
+  const missingDocuments = await documentosFaltando(prisma, parsed.data.clienteId);
 
   revalidatePath("/projetos");
   return { success: true, data: { projetoId: projeto.id, missingDocuments, clienteId: parsed.data.clienteId } };
 }
 
-export async function moverCard(
-  projetoId: string,
-  novoStatus: KanbanStatus,
-  formData?: FormData
-): Promise<ActionResult> {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return { success: false, error: "Não autorizado" };
-  }
+async function proximaPosicao(tx: Prisma.TransactionClient, etapaId: string) {
+  const { _max } = await tx.projeto.aggregate({ where: { etapaId }, _max: { posicao: true } });
+  return (_max.posicao ?? -1) + 1;
+}
 
+/** Tipos de documento obrigatórios que o cliente ainda não entregou. */
+function documentosFaltando(tx: Prisma.TransactionClient, clienteId: string) {
+  return tx.tipoDocumento.findMany({
+    where: { ativo: true, obrigatorio: true, documentos: { none: { clienteId } } },
+  });
+}
+
+export async function moverCard(projetoId: string, etapaId: string, formData?: FormData): Promise<ActionResult> {
+  const session = await auth();
+  if (!session) return { success: false, error: "Não autorizado" };
   if (!podeEscrever(session.user)) {
     return { success: false, error: "Acesso negado: Perfil visualizador não possui permissão de escrita" };
   }
 
-  const projeto = await prisma.projeto.findFirst({
-    where: { AND: [{ id: projetoId }, projetosVisiveis(session.user)] },
-  });
+  try {
+    await prisma.$transaction(async (tx) => {
+      // Trava o projeto e a etapa de destino: duas mudanças simultâneas viram uma depois da outra,
+      // e a etapa não pode ser excluída nem mudar de tipo no meio.
+      await tx.$queryRaw`SELECT 1 FROM "projetos" WHERE "id" = ${String(projetoId)} FOR UPDATE`;
+      const projeto = await tx.projeto.findFirst({
+        where: { AND: [{ id: String(projetoId) }, projetosVisiveis(session.user)] },
+        include: { etapa: true },
+      });
+      if (!projeto) throw new RegraDescumprida("Projeto não encontrado");
 
-  if (!projeto) {
-    return { success: false, error: "Projeto não encontrado" };
-  }
+      await tx.$queryRaw`SELECT 1 FROM "etapas" WHERE "id" = ${String(etapaId)} FOR SHARE`;
+      const destino = await tx.etapa.findUnique({ where: { id: String(etapaId) } });
+      if (!destino) throw new RegraDescumprida("Esta etapa não existe mais. Atualize a página.");
 
-  if (!isTransicaoPermitida(projeto.status as KanbanStatus, novoStatus)) {
-    return {
-      success: false,
-      error: `Transição de "${projeto.status}" para "${novoStatus}" não é permitida`,
-    };
-  }
+      const motivo = impedimento(projeto.etapa, destino);
+      if (motivo) throw new RegraDescumprida(motivo);
 
-  const statusAnterior = projeto.status;
-  const updateData: Record<string, unknown> = { status: novoStatus };
-  let dadosTransicao: Record<string, unknown> = {};
+      if (projeto.etapa.tipo === "INICIAL" && destino.tipo !== "ENCERRAMENTO") {
+        const faltam = await documentosFaltando(tx, projeto.clienteId);
+        if (faltam.length > 0) {
+          throw new RegraDescumprida(`Documentos obrigatórios do cliente pendentes: ${faltam.map((d) => d.nome).join(", ")}`);
+        }
+      }
 
-  if (novoStatus === "EM_ANALISE" && statusAnterior === "INICIAL") {
-    const raw = {
-      projetoId,
-      dataEnvioAnalise: formData?.get("dataEnvioAnalise") as string,
-    };
-    const parsed = transicaoAnaliseSchema.safeParse(raw);
-    if (!parsed.success) {
-      return {
-        success: false,
-        error: parsed.error.issues[0]?.message || "Dados inválidos",
-      };
-    }
+      const { dados, registro } = lerCampos(destino.tipo, projeto, formData);
+      const anterior = Object.fromEntries(Object.keys(dados).map((k) => [k, projeto[k as keyof typeof projeto]]));
 
-    const tiposObrigatorios = await prisma.tipoDocumento.findMany({
-      where: { ativo: true, obrigatorio: true },
+      await tx.projeto.update({
+        where: { id: projeto.id },
+        data: { ...dados, etapaId: destino.id, posicao: await proximaPosicao(tx, destino.id) },
+      });
+      await tx.transicaoKanban.create({
+        data: {
+          projetoId: projeto.id,
+          etapaAnteriorId: projeto.etapaId,
+          etapaNovaId: destino.id,
+          dados: JSON.stringify(registro),
+          anterior: JSON.stringify(anterior),
+        },
+      });
+      const porque = "motivoEncerramento" in dados
+        ? `. Motivo: ${nomeDoMotivo(String(dados.motivoEncerramento))}${dados.detalheEncerramento ? ` (${dados.detalheEncerramento})` : ""}`
+        : "";
+      await tx.historicoEvento.create({
+        data: {
+          tipo: "MOVIMENTACAO",
+          descricao: `Projeto movido de "${projeto.etapa.nome}" para "${destino.nome}"${porque}`,
+          projetoId: projeto.id,
+          userId: session.user.id,
+          dados: JSON.stringify({ de: projeto.etapaId, para: destino.id, ...registro }),
+        },
+      });
     });
-    const documentosCliente = await prisma.documentoUpload.findMany({
-      where: { clienteId: projeto.clienteId },
-      select: { tipoDocumentoId: true },
-    });
-    const enviadoIds = new Set(documentosCliente.map(d => d.tipoDocumentoId).filter(Boolean));
-    const naoEnviados = tiposObrigatorios.filter(t => !enviadoIds.has(t.id));
-
-    if (naoEnviados.length > 0) {
-      return {
-        success: false,
-        error: `Documentos obrigatórios do cliente pendentes: ${naoEnviados.map((d) => d.nome).join(", ")}`,
-      };
-    }
-
-    updateData.dataEnvioAnalise = new Date(parsed.data.dataEnvioAnalise);
-    dadosTransicao = { dataEnvioAnalise: parsed.data.dataEnvioAnalise };
+  } catch (e) {
+    return falha(e, "mover projeto");
   }
 
-  if (novoStatus === "COM_PENDENCIA") {
-    const raw = {
-      projetoId,
-      dataResposta: formData?.get("dataResposta") as string,
-      dataOcorrencia: formData?.get("dataOcorrencia") as string,
-      observacao: formData?.get("observacao") as string,
-    };
-    const parsed = transicaoPendenciaSchema.safeParse(raw);
-    if (!parsed.success) {
-      return {
-        success: false,
-        error: parsed.error.issues[0]?.message || "Dados inválidos",
-      };
-    }
-    updateData.dataResposta = new Date(parsed.data.dataResposta);
-    updateData.dataOcorrencia = new Date(parsed.data.dataOcorrencia);
-    updateData.observacao = parsed.data.observacao;
-    dadosTransicao = {
-      dataResposta: parsed.data.dataResposta,
-      dataOcorrencia: parsed.data.dataOcorrencia,
-      observacao: parsed.data.observacao,
-    };
-  }
+  revalidatePath("/projetos");
+  return { success: true };
+}
 
-  if (novoStatus === "LIBERADO") {
-    const valorStr = formData?.get("valorProjeto") as string;
-    const comissaoStr = formData?.get("comissao") as string;
-    const raw = {
-      projetoId,
-      valorProjeto: valorStr ? parseFloat(valorStr) : undefined,
-      comissao: comissaoStr ? parseFloat(comissaoStr) : undefined,
-    };
-    const parsed = transicaoLiberadoSchema.safeParse(raw);
-    if (!parsed.success) {
-      return {
-        success: false,
-        error: parsed.error.issues[0]?.message || "Dados inválidos",
-      };
-    }
-    updateData.valorProjeto = parsed.data.valorProjeto;
-    updateData.comissao = parsed.data.comissao;
-    dadosTransicao = {
-      valorProjeto: parsed.data.valorProjeto,
-      comissao: parsed.data.comissao,
-    };
-  }
+/** Confere o formulário que a etapa pede e devolve o que muda no projeto. */
+function lerCampos(tipo: string, projeto: { valorProjeto: number | null }, formData?: FormData) {
+  if (!Object.hasOwn(camposDaEtapa, tipo)) return { dados: {} as Record<string, unknown>, registro: {} };
+  const schema =
+    tipo === "PAGAMENTO" && projeto.valorProjeto === null
+      ? pagamentoComValores
+      : camposDaEtapa[tipo as keyof typeof camposDaEtapa];
 
-  if (novoStatus === "PAGO") {
-    const raw = {
-      projetoId,
-      dataPagamento: formData?.get("dataPagamento") as string,
-      confirmacao: formData?.get("confirmacao") === "true",
-    };
-    const parsed = transicaoPagoSchema.safeParse(raw);
-    if (!parsed.success) {
-      return {
-        success: false,
-        error: parsed.error.issues[0]?.message || "Dados inválidos",
-      };
-    }
-    updateData.dataPagamento = new Date(parsed.data.dataPagamento);
-    dadosTransicao = { dataPagamento: parsed.data.dataPagamento };
-  }
+  // Campo vazio conta como ausente: Number("") seria 0.
+  const campos = Object.fromEntries([...(formData?.entries() ?? [])].filter(([, v]) => v !== ""));
+  const parsed = schema.safeParse(campos);
+  if (!parsed.success) throw new RegraDescumprida(parsed.error.issues[0].message);
 
-  const maxPosicao = await prisma.projeto.aggregate({
-    where: { status: novoStatus },
-    _max: { posicao: true },
+  const registro: Record<string, unknown> = { ...parsed.data };
+  delete registro.confirmacao;
+  const dados = Object.fromEntries(
+    Object.entries(registro).map(([k, v]) => [k, k.startsWith("data") ? new Date(String(v)) : v])
+  );
+  if (tipo === "ENCERRAMENTO") dados.detalheEncerramento ??= null;
+  return { dados: dados as Record<string, unknown>, registro };
+}
+
+/** A mudança que "desfazer" reverteria e para onde o projeto voltaria. */
+async function ultimaMudanca(tx: Prisma.TransactionClient, projetoId: string) {
+  const transicao = await tx.transicaoKanban.findFirst({
+    where: { projetoId, desfeitaEm: null },
+    orderBy: { createdAt: "desc" },
   });
-  updateData.posicao = (maxPosicao._max.posicao ?? -1) + 1;
+  if (!transicao) return null;
+  const anterior = await tx.etapa.findUnique({ where: { id: transicao.etapaAnteriorId } });
+  // Etapa excluída depois da mudança: volta para o começo, senão um projeto finalizado ficaria preso.
+  const destino = anterior ?? (await tx.etapa.findFirstOrThrow({ where: { tipo: "INICIAL" } }));
+  return { transicao, destino, etapaExcluida: !anterior };
+}
 
-  await prisma.$transaction([
-    prisma.projeto.update({
-      where: { id: projetoId },
-      data: updateData,
-    }),
-    prisma.transicaoKanban.create({
-      data: {
-        projetoId,
-        statusAnterior,
-        statusNovo: novoStatus,
-        dados: JSON.stringify(dadosTransicao),
-      },
-    }),
-    prisma.historicoEvento.create({
-      data: {
-        tipo: "MOVIMENTACAO",
-        descricao: `Projeto movido de "${getStatusLabel(statusAnterior)}" para "${getStatusLabel(novoStatus)}"`,
-        projetoId,
-        userId: session.user.id,
-        dados: JSON.stringify({ statusAnterior, statusNovo: novoStatus, ...dadosTransicao }),
-      },
-    }),
-  ]);
+const podeAssumir: Prisma.UserWhereInput = { active: true, role: { in: ["ADMIN", "COLABORADOR"] } };
+
+/**
+ * Só o admin. Devolve o projeto à etapa anterior, com os valores que tinha.
+ * Se o responsável já saiu, é preciso dizer quem assume.
+ */
+export async function desfazerMudanca(
+  projetoId: string,
+  transicaoId: string,
+  novoResponsavelId?: string
+): Promise<ActionResult> {
+  const session = await auth();
+  if (!session || !ehAdmin(session.user)) return { success: false, error: "Não autorizado" };
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const id = String(projetoId);
+      const antes = await tx.projeto.findUnique({ where: { id }, select: { responsavelId: true } });
+      if (!antes) throw new RegraDescumprida("Projeto não encontrado");
+
+      // Contas antes do projeto, na mesma ordem da saída de colaborador. Assim, ou a saída espera
+      // e enxerga o projeto reaberto, ou o desfazer espera e enxerga a conta já desativada.
+      const candidatos = [antes.responsavelId, ...(novoResponsavelId ? [String(novoResponsavelId)] : [])];
+      await tx.$queryRaw`SELECT 1 FROM "users" WHERE "id" = ANY(${candidatos}::uuid[]) ORDER BY "id" FOR SHARE`;
+      await tx.$queryRaw`SELECT 1 FROM "projetos" WHERE "id" = ${id} FOR UPDATE`;
+
+      const projeto = await tx.projeto.findUniqueOrThrow({
+        where: { id },
+        include: { etapa: true, responsavel: { select: { name: true } } },
+      });
+      const ultima = await ultimaMudanca(tx, id);
+      if (projeto.responsavelId !== antes.responsavelId || !ultima || ultima.transicao.id !== transicaoId) {
+        throw new RegraDescumprida("O projeto mudou. Confira de novo antes de desfazer.");
+      }
+
+      const aptos = await tx.user.findMany({ where: { AND: [podeAssumir, { id: { in: candidatos } }] } });
+      const dono = aptos.find((u) => u.id === projeto.responsavelId) ?? aptos.find((u) => u.id === novoResponsavelId);
+      if (!dono) throw new RegraDescumprida("O responsável não está mais ativo. Escolha quem assume o projeto.");
+
+      await tx.$queryRaw`SELECT 1 FROM "etapas" WHERE "id" = ${ultima.destino.id} FOR SHARE`;
+      await tx.projeto.update({
+        where: { id },
+        data: {
+          ...JSON.parse(ultima.transicao.anterior ?? "{}"),
+          etapaId: ultima.destino.id,
+          posicao: await proximaPosicao(tx, ultima.destino.id),
+          responsavelId: dono.id,
+        },
+      });
+      await tx.transicaoKanban.update({ where: { id: ultima.transicao.id }, data: { desfeitaEm: new Date() } });
+
+      const trocou = dono.id !== projeto.responsavelId;
+      await tx.historicoEvento.create({
+        data: {
+          tipo: "ALTERACAO",
+          descricao:
+            `Última mudança desfeita: voltou de "${projeto.etapa.nome}" para "${ultima.destino.nome}"` +
+            (trocou ? `. Responsável alterado de ${projeto.responsavel.name} para ${dono.name}` : ""),
+          projetoId: id,
+          userId: session.user.id,
+          dados: JSON.stringify({ transicaoId, de: projeto.etapaId, para: ultima.destino.id, responsavelId: dono.id }),
+        },
+      });
+    });
+  } catch (e) {
+    return falha(e, "desfazer mudança");
+  }
 
   revalidatePath("/projetos");
   return { success: true };
@@ -277,7 +282,6 @@ export async function moverCard(
 
 export async function buscarProjetos(filtros?: {
   responsavelId?: string;
-  status?: KanbanStatus;
   busca?: string;
 }) {
   const session = await auth();
@@ -290,9 +294,6 @@ export async function buscarProjetos(filtros?: {
 
   if (filtros?.responsavelId) {
     condicoes.push({ responsavelId: String(filtros.responsavelId) });
-  }
-  if (filtros?.status) {
-    condicoes.push({ status: String(filtros.status) });
   }
   if (filtros?.busca) {
     const contains = String(filtros.busca);
@@ -326,7 +327,8 @@ export async function buscarProjetoDetalhe(projetoId: string) {
     where: { AND: [{ id: projetoId }, projetosVisiveis(session.user)] },
     include: {
       cliente: true,
-      responsavel: { select: { id: true, name: true, email: true } },
+      etapa: true,
+      responsavel: { select: { id: true, name: true, email: true, active: true } },
       criador: { select: { id: true, name: true, email: true } },
       checklistItems: {
         include: {
@@ -343,13 +345,23 @@ export async function buscarProjetoDetalhe(projetoId: string) {
         },
         orderBy: { createdAt: "desc" },
       },
-      transicoes: {
-        orderBy: { createdAt: "desc" },
-      },
     },
   });
 
-  return projeto satisfies ProjetoComRelacoes | null;
+  if (!projeto) return null;
+  if (!ehAdmin(session.user)) return { ...projeto, desfazer: null };
+
+  const ultima = await ultimaMudanca(prisma, projeto.id);
+  const desfazer = ultima && {
+    transicaoId: ultima.transicao.id,
+    para: ultima.destino.nome,
+    etapaExcluida: ultima.etapaExcluida,
+    // Só vem preenchido quando o responsável saiu e alguém precisa assumir.
+    assumir: projeto.responsavel.active
+      ? null
+      : await prisma.user.findMany({ where: podeAssumir, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+  };
+  return { ...projeto, desfazer };
 }
 
 export async function reordenarCards(

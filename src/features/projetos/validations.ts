@@ -11,47 +11,42 @@ export const criarProjetoSchema = z.object({
   dataInicio: z.string().min(1, "Data de início é obrigatória"),
 });
 
-export const transicaoAnaliseSchema = z.object({
-  projetoId: z.string().min(1, "Projeto é obrigatório"),
-  dataEnvioAnalise: z.string().min(1, "Data de envio para análise é obrigatória"),
-});
+const dia = (mensagem: string) => z.iso.date(mensagem);
+const valorProjeto = z.coerce.number("Valor do projeto é obrigatório").positive("Valor deve ser positivo");
+const comissao = z.coerce.number("Comissão é obrigatória").min(0, "Comissão não pode ser negativa");
 
-export const transicaoPendenciaSchema = z.object({
-  projetoId: z.string().min(1, "Projeto é obrigatório"),
-  dataResposta: z.string().min(1, "Data da resposta é obrigatória"),
-  dataOcorrencia: z.string().min(1, "Data da ocorrência é obrigatória"),
-  observacao: z
-    .string()
-    .min(5, "Observação deve ter no mínimo 5 caracteres")
-    .max(2000, "Observação deve ter no máximo 2000 caracteres"),
-});
-
-export const transicaoLiberadoSchema = z.object({
-  projetoId: z.string().min(1, "Projeto é obrigatório"),
-  valorProjeto: z
-    .number({ message: "Valor do projeto é obrigatório" })
-    .positive("Valor deve ser positivo"),
-  comissao: z
-    .number({ message: "Comissão é obrigatória" })
-    .min(0, "Comissão não pode ser negativa"),
-});
-
-export const transicaoPagoSchema = z.object({
-  projetoId: z.string().min(1, "Projeto é obrigatório"),
-  dataPagamento: z.string().min(1, "Data de pagamento é obrigatória"),
-  confirmacao: z.literal(true, {
-    message: "Confirme o recebimento da comissão",
+/** O que cada tipo de etapa pede ao receber um projeto. */
+export const camposDaEtapa = {
+  ANALISE: z.object({ dataEnvioAnalise: dia("Data de envio para análise é obrigatória") }),
+  PENDENCIA: z.object({
+    dataResposta: dia("Data da resposta é obrigatória"),
+    dataOcorrencia: dia("Data da ocorrência é obrigatória"),
+    observacao: z
+      .string("Descreva a pendência")
+      .trim()
+      .min(5, "Observação deve ter no mínimo 5 caracteres")
+      .max(2000, "Observação deve ter no máximo 2000 caracteres"),
   }),
-});
+  LIBERACAO: z.object({ valorProjeto, comissao }),
+  PAGAMENTO: z.object({
+    dataPagamento: dia("Data de pagamento é obrigatória"),
+    confirmacao: z.literal("true", "Confirme o pagamento"),
+  }),
+  ENCERRAMENTO: z
+    .object({
+      motivoEncerramento: z.enum(["NEGADO", "DESISTENCIA", "OUTRO"], "Escolha o motivo"),
+      detalheEncerramento: z.string().trim().max(2000, "O detalhe pode ter até 2000 caracteres").optional(),
+    })
+    .refine((d) => d.motivoEncerramento !== "OUTRO" || (d.detalheEncerramento?.length ?? 0) >= 5, "Explique o motivo do encerramento"),
+};
+
+/** Projeto que chega ao pagamento sem passar pela liberação ainda precisa dos valores. */
+export const pagamentoComValores = camposDaEtapa.PAGAMENTO.extend({ valorProjeto, comissao });
 
 export const reordenarSchema = z
   .array(z.object({ id: z.string().min(1), posicao: z.number().int().min(0) }))
   .min(1)
   .max(1000);
-
-export const retornoAnaliseSchema = z.object({
-  projetoId: z.string().min(1, "Projeto é obrigatório"),
-});
 
 export const criarClienteSchema = z.object({
   nome: z
@@ -100,10 +95,6 @@ export const distribuicaoSchema = z.object({
 export type Distribuicao = z.infer<typeof distribuicaoSchema>["destinos"];
 
 export type CriarProjetoInput = z.infer<typeof criarProjetoSchema>;
-export type TransicaoAnaliseInput = z.infer<typeof transicaoAnaliseSchema>;
-export type TransicaoPendenciaInput = z.infer<typeof transicaoPendenciaSchema>;
-export type TransicaoLiberadoInput = z.infer<typeof transicaoLiberadoSchema>;
-export type TransicaoPagoInput = z.infer<typeof transicaoPagoSchema>;
 export type CriarClienteInput = z.infer<typeof criarClienteSchema>;
 export type AtualizarClienteInput = z.infer<typeof atualizarClienteSchema>;
 export type CriarUsuarioInput = z.infer<typeof criarUsuarioSchema>;

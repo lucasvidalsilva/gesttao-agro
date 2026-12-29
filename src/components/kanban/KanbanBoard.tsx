@@ -10,11 +10,11 @@ import { KanbanColumn } from '@/components/kanban/KanbanColumn';
 import { ProjetoDetailSheet } from '@/components/kanban/ProjetoDetailSheet';
 import { CriarProjetoModal } from '@/components/kanban/modals/CriarProjetoModal';
 import { UploadDocumentosPendentesModal } from '@/components/kanban/modals/UploadDocumentosPendentesModal';
-import { KANBAN_COLUMNS, isTransicaoPermitida, getModalParaTransicao } from '@/lib/kanban-rules';
+import { impedimento, MOTIVOS_ENCERRAMENTO } from '@/lib/etapas';
 import { moverCard, reordenarCards } from '@/features/projetos/actions';
 import { toast } from 'sonner';
 import { Plus } from 'lucide-react';
-import { KanbanStatus } from '@/types';
+import type { Etapa } from '@prisma/client';
 import type { KanbanColumn as KanbanColumnType, ProjetoCard } from '@/types';
 
 interface ClienteOption {
@@ -31,31 +31,33 @@ interface ColaboradorOption {
 }
 
 interface ActiveModal {
-  type: string;
   projetoId: string;
-  fromStatus: KanbanStatus;
-  toStatus: KanbanStatus;
+  destino: Etapa;
+  /** Chegou ao pagamento sem passar pela liberação. */
+  pedeValores: boolean;
 }
 
 interface KanbanBoardProps {
   projetos: ProjetoCard[];
+  etapas: Etapa[];
   clientes: ClienteOption[];
   colaboradores: ColaboradorOption[];
   selectedCollaboratorId: string;
   userRole: string;
 }
 
-function buildColumns(projetos: ProjetoCard[]): KanbanColumnType[] {
-  return KANBAN_COLUMNS.map((col) => ({
+function buildColumns(projetos: ProjetoCard[], etapas: Etapa[]): KanbanColumnType[] {
+  return etapas.map((col) => ({
     ...col,
     projetos: projetos
-      .filter((p) => p.status === col.id)
+      .filter((p) => p.etapaId === col.id)
       .sort((a, b) => a.posicao - b.posicao),
   }));
 }
 
 export function KanbanBoard({ 
-  projetos, 
+  projetos,
+  etapas,
   clientes,
   colaboradores,
   selectedCollaboratorId,
@@ -66,7 +68,7 @@ export function KanbanBoard({
   const searchParams = useSearchParams();
 
   const [columns, setColumns] = useState<KanbanColumnType[]>(() =>
-    buildColumns(projetos)
+    buildColumns(projetos, etapas)
   );
 
   const handleCollaboratorChange = useCallback(
@@ -89,8 +91,8 @@ export function KanbanBoard({
   } | null>(null);
 
   useEffect(() => {
-    setColumns(buildColumns(projetos));
-  }, [projetos]);
+    setColumns(buildColumns(projetos, etapas));
+  }, [projetos, etapas]);
 
   // O projeto aberto fica no endereço: dá para voltar, atualizar e mandar o link.
   const projetoAberto = searchParams.get('projeto');
@@ -108,14 +110,52 @@ export function KanbanBoard({
   );
   const fecharProjeto = useCallback(() => abrirProjeto(null), [abrirProjeto]);
 
+  const mudarEtapa = useCallback(
+    async (projeto: { id: string; etapaId: string; valorProjeto: number | null }, etapaId: string) => {
+      const origem = etapas.find((e) => e.id === projeto.etapaId);
+      const destino = etapas.find((e) => e.id === etapaId);
+      if (!origem || !destino) {
+        toast.error('As etapas mudaram. Atualize a página.');
+        return;
+      }
+      const motivo = impedimento(origem, destino);
+      if (motivo) {
+        toast.error(motivo);
+        return;
+      }
+
+      if (destino.tipo !== 'COMUM') {
+        setActiveModal({ projetoId: projeto.id, destino, pedeValores: projeto.valorProjeto === null });
+        return;
+      }
+
+      // Sem formulário: mostra a mudança na hora e volta atrás se o servidor recusar.
+      setColumns((prev) => {
+        const card = prev.flatMap((c) => c.projetos).find((p) => p.id === projeto.id);
+        return prev.map((col) => {
+          const outros = col.projetos.filter((p) => p.id !== projeto.id);
+          return { ...col, projetos: card && col.id === etapaId ? [...outros, { ...card, etapaId }] : outros };
+        });
+      });
+      const r = await moverCard(projeto.id, etapaId).catch(() => ({ success: false, error: undefined }));
+      if (r.success) {
+        toast.success(`Projeto movido para "${destino.nome}"`);
+      } else {
+        toast.error(r.error ?? 'Erro ao mover projeto');
+        setColumns(buildColumns(projetos, etapas));
+      }
+    },
+    [etapas, projetos]
+  );
+
   const handleDragEnd = useCallback(
     async (result: DropResult) => {
       const { source, destination, draggableId } = result;
 
       if (!destination) return;
 
-      const fromStatus = source.droppableId as KanbanStatus;
-      const toStatus = destination.droppableId as KanbanStatus;
+      const fromStatus = source.droppableId;
+      const toStatus = destination.droppableId;
 
       if (fromStatus === toStatus && source.index === destination.index) {
         return;
@@ -149,67 +189,15 @@ export function KanbanBoard({
         const result = await reordenarCards(updates);
         if (!result.success) {
           toast.error(result.error ?? 'Erro ao reordenar projetos');
-          setColumns(buildColumns(projetos));
+          setColumns(buildColumns(projetos, etapas));
         }
         return;
       }
 
-      // Moving to a different column — check rules
-      if (!isTransicaoPermitida(fromStatus, toStatus)) {
-        toast.error(
-          `Transição de "${getLabelForStatus(fromStatus)}" para "${getLabelForStatus(toStatus)}" não é permitida`
-        );
-        return;
-      }
-
-      // Check if a modal is needed for this transition
-      const modalType = getModalParaTransicao(fromStatus, toStatus);
-      if (modalType) {
-        setActiveModal({
-          type: modalType,
-          projetoId: draggableId,
-          fromStatus,
-          toStatus,
-        });
-        return;
-      }
-
-      // Direct move (no modal needed) with optimistic update
-      setColumns((prev) => {
-        const newColumns = prev.map((col) => {
-          if (col.id === fromStatus) {
-            return {
-              ...col,
-              projetos: col.projetos.filter((p) => p.id !== draggableId),
-            };
-          }
-          if (col.id === toStatus) {
-            const sourceCol = prev.find((c) => c.id === fromStatus);
-            const movedProjeto = sourceCol?.projetos.find(
-              (p) => p.id === draggableId
-            );
-            if (!movedProjeto) return col;
-            const items = [...col.projetos];
-            items.splice(destination.index, 0, {
-              ...movedProjeto,
-              status: toStatus,
-            });
-            return { ...col, projetos: items };
-          }
-          return col;
-        });
-        return newColumns;
-      });
-
-      const moveResult = await moverCard(draggableId, toStatus);
-      if (!moveResult.success) {
-        toast.error(moveResult.error ?? 'Erro ao mover projeto');
-        setColumns(buildColumns(projetos));
-      } else {
-        toast.success('Projeto movido com sucesso');
-      }
+      const projeto = projetos.find((p) => p.id === draggableId);
+      if (projeto) await mudarEtapa(projeto, toStatus);
     },
-    [columns, projetos]
+    [columns, projetos, etapas, mudarEtapa]
   );
 
   const handleModalClose = useCallback(() => {
@@ -220,14 +208,13 @@ export function KanbanBoard({
     async (formData: FormData) => {
       if (!activeModal) return;
 
-      const result = await moverCard(
-        activeModal.projetoId,
-        activeModal.toStatus,
-        formData
-      );
+      const result = await moverCard(activeModal.projetoId, activeModal.destino.id, formData).catch(() => ({
+        success: false,
+        error: 'Sem resposta do servidor. Confira o projeto antes de repetir.',
+      }));
 
       if (result.success) {
-        toast.success('Projeto movido com sucesso');
+        toast.success(`Projeto movido para "${activeModal.destino.nome}"`);
         setActiveModal(null);
       } else {
         toast.error(result.error ?? 'Erro ao mover projeto');
@@ -295,7 +282,12 @@ export function KanbanBoard({
         <ProjetoDetailSheet
           key={projetoAberto}
           projetoId={projetoAberto}
+          etapas={etapas}
           podeEnviar={userRole !== 'VISUALIZADOR'}
+          onMover={(projeto, etapaId) => {
+            fecharProjeto();
+            void mudarEtapa(projeto, etapaId);
+          }}
           onClose={fecharProjeto}
         />
       )}
@@ -355,7 +347,7 @@ function TransicaoModalWrapper({
 }: TransicaoModalWrapperProps) {
   const [loading, setLoading] = useState(false);
 
-  const config = useMemo(() => getTransicaoConfig(activeModal.type), [activeModal.type]);
+  const config = useMemo(() => getTransicaoConfig(activeModal), [activeModal]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -420,6 +412,20 @@ function TransicaoModalWrapper({
                     className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-text-primary placeholder:text-text-tertiary transition-all duration-200 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100 resize-none"
                     disabled={loading}
                   />
+                ) : field.type === 'select' ? (
+                  <select
+                    id={`transicao-${field.name}`}
+                    name={field.name}
+                    required={field.required}
+                    defaultValue=""
+                    className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm text-text-primary focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
+                    disabled={loading}
+                  >
+                    <option value="" disabled>{field.placeholder}</option>
+                    {Object.entries(MOTIVOS_ENCERRAMENTO).map(([id, nome]) => (
+                      <option key={id} value={id}>{nome}</option>
+                    ))}
+                  </select>
                 ) : field.type === 'number' ? (
                   <input
                     id={`transicao-${field.name}`}
@@ -505,11 +511,6 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-function getLabelForStatus(status: KanbanStatus): string {
-  const col = KANBAN_COLUMNS.find((c) => c.id === status);
-  return col?.label ?? status;
-}
-
 interface TransicaoField {
   name: string;
   label: string;
@@ -527,11 +528,17 @@ interface TransicaoConfig {
   fields: TransicaoField[];
 }
 
-function getTransicaoConfig(type: string): TransicaoConfig {
-  switch (type) {
-    case 'analise':
+const CAMPOS_DE_VALOR: TransicaoField[] = [
+  { name: 'valorProjeto', label: 'Valor do Projeto (R$)', type: 'number', placeholder: '0,00', required: true },
+  { name: 'comissao', label: 'Comissão (R$)', type: 'number', placeholder: '0,00', required: true },
+];
+
+function getTransicaoConfig({ destino, pedeValores }: ActiveModal): TransicaoConfig {
+  const title = `Mover para "${destino.nome}"`;
+  switch (destino.tipo) {
+    case 'ANALISE':
       return {
-        title: 'Enviar para Análise',
+        title,
         description: 'Informe a data de envio para análise',
         Icon: Search,
         iconBg: 'bg-blue-100',
@@ -546,9 +553,9 @@ function getTransicaoConfig(type: string): TransicaoConfig {
           },
         ],
       };
-    case 'pendencia':
+    case 'PENDENCIA':
       return {
-        title: 'Registrar Pendência',
+        title,
         description: 'Preencha os dados da pendência encontrada',
         Icon: AlertTriangle,
         iconBg: 'bg-amber-100',
@@ -577,38 +584,24 @@ function getTransicaoConfig(type: string): TransicaoConfig {
           },
         ],
       };
-    case 'liberado':
+    case 'LIBERACAO':
       return {
-        title: 'Liberar Projeto',
+        title,
         description: 'Informe os valores do projeto liberado',
         Icon: CheckCircle2,
         iconBg: 'bg-green-100',
         iconColor: 'text-green-600',
-        fields: [
-          {
-            name: 'valorProjeto',
-            label: 'Valor do Projeto (R$)',
-            type: 'number',
-            placeholder: '0,00',
-            required: true,
-          },
-          {
-            name: 'comissao',
-            label: 'Comissão (R$)',
-            type: 'number',
-            placeholder: '0,00',
-            required: true,
-          },
-        ],
+        fields: CAMPOS_DE_VALOR,
       };
-    case 'pago':
+    case 'PAGAMENTO':
       return {
-        title: 'Confirmar Pagamento',
+        title,
         description: 'Confirme os dados do pagamento',
         Icon: DollarSign,
         iconBg: 'bg-emerald-100',
         iconColor: 'text-emerald-600',
         fields: [
+          ...(pedeValores ? CAMPOS_DE_VALOR : []),
           {
             name: 'dataPagamento',
             label: 'Data do Pagamento',
@@ -625,9 +618,27 @@ function getTransicaoConfig(type: string): TransicaoConfig {
           },
         ],
       };
+    case 'ENCERRAMENTO':
+      return {
+        title,
+        description: 'O projeto sai do andamento. Só o administrador pode desfazer.',
+        Icon: XIcon,
+        iconBg: 'bg-red-100',
+        iconColor: 'text-red-600',
+        fields: [
+          { name: 'motivoEncerramento', label: 'Motivo', type: 'select', placeholder: 'Escolha o motivo', required: true },
+          {
+            name: 'detalheEncerramento',
+            label: 'Detalhes',
+            type: 'textarea',
+            placeholder: 'Obrigatório quando for outro motivo',
+            required: false,
+          },
+        ],
+      };
     default:
       return {
-        title: 'Transição',
+        title,
         description: 'Confirme a transição do projeto',
         Icon: CheckCircle2,
         iconBg: 'bg-gray-100',

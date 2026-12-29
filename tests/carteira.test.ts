@@ -30,9 +30,9 @@ beforeEach(async () => {
     data: Object.entries(PERFIS).map(([name, role]) => ({ id: id[name as Pessoa], name, email: `${name}@teste.local`, role })),
   });
   clienteId = (await prisma.cliente.create({ data: { nome: "Cliente", cpfCnpj: "10000000001" } })).id;
-  const criar = (nome: string, status: string) =>
+  const criar = (nome: string, etapaId: string) =>
     prisma.projeto.create({
-      data: { nome, status, dataInicio: new Date(), clienteId, responsavelId: id.beto, criadorId: id.beto },
+      data: { nome, etapaId, dataInicio: new Date(), clienteId, responsavelId: id.beto, criadorId: id.beto },
     });
   abertos = [];
   for (const s of ["INICIAL", "EM_ANALISE", "LIBERADO"]) abertos.push((await criar(s, s)).id);
@@ -92,7 +92,7 @@ it("só o admin distribui, e não desativa a si mesmo", async () => {
 it("a tela recebe só projetos em aberto e pessoas aptas", async () => {
   const c = await buscarCarteira(id.beto);
   expect(c?.projetos.map((p) => p.id).sort()).toEqual([...abertos].sort());
-  expect(c?.pagos).toBe(1);
+  expect(c?.finalizados).toBe(1);
   expect(c?.destinatarios.map((d) => d.name)).toEqual(["admin", "ana", "caio"]);
 });
 

@@ -1,17 +1,9 @@
-import { Prisma } from "@prisma/client";
+import type { Etapa, Prisma } from "@prisma/client";
 
 export enum Role {
   ADMIN = "ADMIN",
   COLABORADOR = "COLABORADOR",
   VISUALIZADOR = "VISUALIZADOR",
-}
-
-export enum KanbanStatus {
-  INICIAL = "INICIAL",
-  EM_ANALISE = "EM_ANALISE",
-  COM_PENDENCIA = "COM_PENDENCIA",
-  LIBERADO = "LIBERADO",
-  PAGO = "PAGO",
 }
 
 export enum TipoEvento {
@@ -24,26 +16,6 @@ export enum TipoEvento {
   ALTERACAO = "ALTERACAO",
   OBSERVACAO = "OBSERVACAO",
 }
-
-export type ProjetoComRelacoes = Prisma.ProjetoGetPayload<{
-  include: {
-    cliente: true;
-    responsavel: { select: { id: true; name: true; email: true } };
-    criador: { select: { id: true; name: true; email: true } };
-    checklistItems: {
-      include: {
-        documento: true;
-      };
-    };
-    documentos: true;
-    historicos: {
-      include: {
-        user: { select: { id: true; name: true; email: true } };
-      };
-    };
-    transicoes: true;
-  };
-}>;
 
 export type ProjetoCard = Prisma.ProjetoGetPayload<{
   include: {
@@ -69,7 +41,7 @@ export type ClienteComRelacoes = Prisma.ClienteGetPayload<{
       select: {
         id: true;
         nome: true;
-        status: true;
+        etapaId: true;
       };
     };
     documentos: true;
@@ -87,12 +59,4 @@ export type HistoricoComUsuario = Prisma.HistoricoEventoGetPayload<{
   };
 }>;
 
-export type KanbanColumn = {
-  id: KanbanStatus;
-  label: string;
-  color: string;
-  bgColor: string;
-  textColor: string;
-  borderColor: string;
-  projetos: ProjetoCard[];
-};
+export type KanbanColumn = Etapa & { projetos: ProjetoCard[] };

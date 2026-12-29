@@ -61,6 +61,16 @@
 - **Quem recebe:** admin ou colaborador com conta ativa. Visualizador não recebe.
 - **Reativar:** devolve o acesso, mas não os projetos.
 
+## 2026-12-28: como as etapas funcionam
+
+- **Escolha:** o admin muda nome, cor, ordem e o que a etapa pede (nada, data de análise, pendência, valores ou pagamento). As regras seguem esse tipo, nunca o nome.
+- **Etapas fixas:** a primeira e a de encerramento sempre existem. Só nome e cor mudam.
+- **Movimento:** livre entre as etapas do meio, porque a ordem agora é do admin. Sair do começo exige os documentos obrigatórios do cliente, menos para encerrar. Pagar sem ter passado pela liberação exige os valores.
+- **Etapa final (pagamento e encerramento):** não tem saída. Só o admin reabre, desfazendo.
+- **Excluir:** só etapa vazia.
+- **Desfazer:** só o admin, um passo por vez, com os valores que o projeto tinha. Se o responsável já saiu, o admin escolhe quem assume. Se a etapa anterior foi excluída, volta para a primeira.
+- **Descartado:** tabela de caminhos permitidos entre etapas, que o admin teria de manter a cada etapa nova.
+
 ## Em aberto
 
 - **Visual:** Lucas vai trazer a referência. Até lá, só segurança e fluxo.

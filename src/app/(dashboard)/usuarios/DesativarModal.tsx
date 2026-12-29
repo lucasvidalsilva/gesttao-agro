@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import { Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { buscarCarteira, desativarUsuario } from "@/features/usuarios/actions";
-import { getStatusLabel } from "@/lib/kanban-rules";
 
 type Carteira = NonNullable<Awaited<ReturnType<typeof buscarCarteira>>>;
 
@@ -146,7 +145,7 @@ export default function DesativarModal({
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-gray-900">{p.nome}</p>
                     <p className="truncate text-xs text-gray-500">
-                      {p.cliente.nome} · {getStatusLabel(p.status)}
+                      {p.cliente.nome} · {p.etapa.nome}
                     </p>
                   </div>
                   <select
@@ -169,11 +168,11 @@ export default function DesativarModal({
               Não há outra pessoa ativa para receber os projetos. Crie ou reative um colaborador antes.
             </p>
           )}
-          {!!carteira?.pagos && (
+          {!!carteira?.finalizados && (
             <p className="text-xs text-gray-500">
-              {carteira.pagos === 1
-                ? "1 projeto pago continua"
-                : `${carteira.pagos} projetos pagos continuam`}{" "}
+              {carteira.finalizados === 1
+                ? "1 projeto finalizado continua"
+                : `${carteira.finalizados} projetos finalizados continuam`}{" "}
               no nome de {usuario.name}, para consulta do administrador.
             </p>
           )}

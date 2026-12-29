@@ -59,7 +59,7 @@ export async function buscarDadosNotificacoes(): Promise<NotificacaoDados> {
 
   // 2. Buscar projetos com pendências ativas
   const pendencias = await prisma.projeto.findMany({
-    where: { AND: [{ status: "COM_PENDENCIA" }, projetosVisiveis(session.user)] },
+    where: { AND: [{ etapa: { tipo: "PENDENCIA" } }, projetosVisiveis(session.user)] },
     select: {
       id: true,
       nome: true,

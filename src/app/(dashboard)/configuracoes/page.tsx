@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { buscarTiposDocumento } from "@/features/configuracoes/actions";
+import { buscarEtapas } from "@/features/etapas/actions";
 import { ConfiguracoesClient } from "./ConfiguracoesClient";
 
 export default async function ConfiguracoesPage() {
@@ -10,9 +11,9 @@ export default async function ConfiguracoesPage() {
     redirect("/dashboard");
   }
 
-  const tiposDocumentos = await buscarTiposDocumento();
+  const [tiposDocumentos, etapas] = await Promise.all([buscarTiposDocumento(), buscarEtapas()]);
 
-  return <ConfiguracoesClient initialTiposDocumentos={tiposDocumentos} />;
+  return <ConfiguracoesClient initialTiposDocumentos={tiposDocumentos} etapas={etapas} />;
 }
 
 

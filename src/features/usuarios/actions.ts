@@ -11,8 +11,9 @@ import {
   resetarSenhaSchema,
   type Distribuicao,
 } from "@/features/projetos/validations";
-import { PROJETO_EM_ABERTO } from "@/lib/kanban-rules";
+import { PROJETO_EM_ABERTO } from "@/lib/etapas";
 import type { Prisma } from "@prisma/client";
+import { falha, RegraDescumprida } from "@/lib/regra";
 import { z } from "zod";
 
 type ActionResult = {
@@ -145,10 +146,10 @@ export async function buscarCarteira(userId: string) {
   const session = await auth();
   if (!session || session.user.role !== "ADMIN" || !z.uuid().safeParse(userId).success) return null;
 
-  const [projetos, pagos, destinatarios] = await Promise.all([
+  const [projetos, finalizados, destinatarios] = await Promise.all([
     prisma.projeto.findMany({
       where: { responsavelId: userId, ...PROJETO_EM_ABERTO },
-      select: { id: true, nome: true, status: true, cliente: { select: { nome: true } } },
+      select: { id: true, nome: true, etapa: { select: { nome: true } }, cliente: { select: { nome: true } } },
       orderBy: [{ cliente: { nome: "asc" } }, { nome: "asc" }],
     }),
     prisma.projeto.count({ where: { responsavelId: userId, NOT: PROJETO_EM_ABERTO } }),
@@ -161,13 +162,10 @@ export async function buscarCarteira(userId: string) {
 
   return {
     projetos,
-    pagos,
+    finalizados,
     destinatarios: destinatarios.map((d) => ({ id: d.id, name: d.name, emAberto: d._count.projetosResponsavel })),
   };
 }
-
-/** Erro que pode ser mostrado ao usuário. Lançado para desfazer a transação. */
-class RegraDescumprida extends Error {}
 
 /**
  * Passa todos os projetos em aberto adiante e desativa a conta, tudo ou nada.
@@ -249,9 +247,7 @@ export async function desativarUsuario(userId: string, destinos: Distribuicao): 
       { timeout: 15_000 }
     );
   } catch (e) {
-    if (e instanceof RegraDescumprida) return { success: false, error: e.message };
-    console.error("Falha ao desativar usuário:", e);
-    return { success: false, error: "Não foi possível concluir. Nada foi alterado, tente de novo." };
+    return falha(e, "desativar usuário");
   }
 
   revalidatePath("/usuarios");

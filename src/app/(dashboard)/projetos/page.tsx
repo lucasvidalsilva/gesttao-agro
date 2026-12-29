@@ -1,6 +1,7 @@
 import { buscarProjetos } from "@/features/projetos/actions";
 import { buscarClientesSimples } from "@/features/clientes/actions";
 import { buscarColaboradores } from "@/features/usuarios/actions";
+import { buscarEtapas } from "@/features/etapas/actions";
 import { requireAuth } from "@/lib/auth-utils";
 import ProjetosClient from "./ProjetosClient";
 
@@ -18,15 +19,17 @@ export default async function ProjetosPage({
   const { collaboratorId } = await searchParams;
   const userRole = session.user.role;
 
-  const [projetos, clientes, colaboradores] = await Promise.all([
+  const [projetos, etapas, clientes, colaboradores] = await Promise.all([
     buscarProjetos({ responsavelId: collaboratorId }),
+    buscarEtapas(),
     buscarClientesSimples(),
     userRole === "ADMIN" ? buscarColaboradores() : Promise.resolve([]),
   ]);
 
   return (
     <ProjetosClient 
-      projetos={projetos} 
+      projetos={projetos}
+      etapas={etapas}
       clientes={clientes} 
       colaboradores={colaboradores}
       selectedCollaboratorId={collaboratorId || ""}

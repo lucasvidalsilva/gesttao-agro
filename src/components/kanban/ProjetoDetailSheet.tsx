@@ -20,7 +20,9 @@ import FileUpload from '@/components/forms/FileUpload';
 import { buscarProjetoDetalhe } from '@/features/projetos/actions';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { KANBAN_COLUMNS } from '@/lib/kanban-rules';
+import type { Etapa } from '@prisma/client';
+import { AcoesDoProjeto } from './AcoesDoProjeto';
+import { corDaEtapa, nomeDoMotivo } from '@/lib/etapas';
 import { formatDia, formatMoeda, formatCPFCNPJ } from '@/utils/format';
 import type { TipoEvento } from '@/types';
 
@@ -28,7 +30,9 @@ type ProjetoDetalhe = Awaited<ReturnType<typeof buscarProjetoDetalhe>>;
 
 interface ProjetoDetailSheetProps {
   projetoId: string;
+  etapas: Etapa[];
   podeEnviar: boolean;
+  onMover: (projeto: { id: string; etapaId: string; valorProjeto: number | null }, etapaId: string) => void;
   onClose: () => void;
 }
 
@@ -72,11 +76,6 @@ function CollapsibleSection({
       {open && <div className="px-6 pb-4">{children}</div>}
     </div>
   );
-}
-
-function getStatusConfig(status: string) {
-  const col = KANBAN_COLUMNS.find((c) => c.id === status);
-  return col ?? KANBAN_COLUMNS[0];
 }
 
 function formatDatetime(date: Date | string | null | undefined): string {
@@ -184,7 +183,7 @@ function LoadingSkeleton() {
   );
 }
 
-export function ProjetoDetailSheet({ projetoId, podeEnviar, onClose }: ProjetoDetailSheetProps) {
+export function ProjetoDetailSheet({ projetoId, etapas, podeEnviar, onMover, onClose }: ProjetoDetailSheetProps) {
   // undefined: carregando. null: não existe, sem acesso ou falha.
   const [projeto, setProjeto] = useState<ProjetoDetalhe | undefined>();
 
@@ -209,7 +208,7 @@ export function ProjetoDetailSheet({ projetoId, podeEnviar, onClose }: ProjetoDe
     };
   }, [onClose]);
 
-  const statusConfig = projeto ? getStatusConfig(projeto.status) : null;
+  const cor = corDaEtapa(projeto?.etapa.cor ?? '');
 
   return (
     <div className="fixed inset-0 z-50 flex">
@@ -257,13 +256,11 @@ export function ProjetoDetailSheet({ projetoId, podeEnviar, onClose }: ProjetoDe
                 <h2 className="text-lg font-semibold text-text-primary truncate">
                   {projeto.nome}
                 </h2>
-                {statusConfig && (
                   <span
-                    className={`mt-1.5 inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusConfig.bgColor} ${statusConfig.textColor} border ${statusConfig.borderColor}`}
+                    className={`mt-1.5 inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${cor.fundo} ${cor.texto} border ${cor.borda}`}
                   >
-                    {statusConfig.label}
+                    {projeto.etapa.nome}
                   </span>
-                )}
               </div>
               <button
                 type="button"
@@ -318,9 +315,18 @@ export function ProjetoDetailSheet({ projetoId, podeEnviar, onClose }: ProjetoDe
                 </div>
               </CollapsibleSection>
 
+              {projeto.motivoEncerramento && (
+                <CollapsibleSection titulo="Encerramento" icone={<AlertCircle className="h-4 w-4" />}>
+                  <p className="text-sm font-medium text-text-primary">{nomeDoMotivo(projeto.motivoEncerramento)}</p>
+                  {projeto.detalheEncerramento && (
+                    <p className="mt-1 whitespace-pre-wrap text-sm text-text-secondary">{projeto.detalheEncerramento}</p>
+                  )}
+                </CollapsibleSection>
+              )}
+
               {projeto.observacao && (
                 <CollapsibleSection
-                  titulo={projeto.status === 'COM_PENDENCIA' ? 'Pendência' : 'Última pendência'}
+                  titulo={projeto.etapa.tipo === 'PENDENCIA' ? 'Pendência' : 'Última pendência'}
                   icone={<AlertCircle className="h-4 w-4" />}
                 >
                   <p className="whitespace-pre-wrap text-sm text-text-primary">{projeto.observacao}</p>
@@ -561,6 +567,14 @@ export function ProjetoDetailSheet({ projetoId, podeEnviar, onClose }: ProjetoDe
                 </div>
               </CollapsibleSection>
             </div>
+            <AcoesDoProjeto
+              key={`${projeto.etapaId}-${projeto.desfazer?.transicaoId}`}
+              projeto={projeto}
+              etapas={etapas}
+              podeMover={podeEnviar}
+              onMover={(etapaId) => onMover(projeto, etapaId)}
+              onDesfeito={carregar}
+            />
           </>
         )}
       </div>
