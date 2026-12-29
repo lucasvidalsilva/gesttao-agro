@@ -1,4 +1,4 @@
-import { buscarDashboardData } from "@/features/historico/actions";
+import { buscarDashboardData } from "@/features/historico/consultas";
 import { requireAdmin } from "@/lib/auth-utils";
 import DashboardClient from "./DashboardClient";
 

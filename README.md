@@ -2,15 +2,15 @@
 
 **Objetivo:** ajudar uma consultoria de crédito rural a acompanhar projetos, clientes e documentos, sem perder nada quando um colaborador sai.
 
-**Estado:** retomado em 2026-12-28. Diagnóstico feito e decisões registradas. Nenhuma correção no código ainda.
+**Estado:** fatia 1 (base segura) pronta em 2026-12-28, na branch `feat/retomada-gestao-agro`. Testada só na máquina, com um emulador do Supabase.
 
-**Próximo passo:** aprovar o plano abaixo e construir a fatia 1.
+**Próximo passo:** construir a fatia 2, abrir o projeto e distribuir a carteira de quem sai.
 
 **Pronto quando:** o admin desativa um colaborador, distribui os projetos em aberto dele e cada novo responsável continua o trabalho, com histórico, sem que ninguém acesse o que não deve.
 
 ## Plano
 
-1. **Base segura:** dependências atualizadas, PostgreSQL no Supabase, login, permissões por perfil e documentos em área privada, com testes de acesso.
+1. **Base segura (feita):** dependências atualizadas, PostgreSQL no Supabase, login, permissões por perfil e documentos em área privada, com testes de acesso.
 2. **Projeto e remanejamento:** abrir o detalhe do projeto e distribuir os projetos em aberto ao desativar um colaborador.
 3. **Etapas:** etapas editáveis pelo admin, encerramento com motivo e desfazer a última mudança.
 4. **Uso diário:** busca, celular e painel.
@@ -22,6 +22,36 @@
 - Atender várias consultorias no mesmo sistema.
 - Acesso do produtor rural ao sistema.
 
+## Rodar na máquina
+
+Precisa de Node 24. Não precisa de Docker nem de conta em serviço nenhum.
+
+```
+npm install
+npm run local
+```
+
+Sobe PostgreSQL, emulador do Supabase e dados fictícios em `.local/`. As contas aparecem no terminal e a senha fica em `.local/senha.txt`. Documentos enviados e segundo fator somem ao reiniciar, porque o emulador guarda isso na memória.
+
+| Comando | Para quê |
+| --- | --- |
+| `npm test` | Permissões, documentos e sessão, em um PostgreSQL descartável |
+| `npm run build` | Confere os tipos e gera a versão final |
+| `npm run lint` | Ainda acusa 10 erros antigos nas telas, que serão refeitas |
+
+## Onde fica cada regra
+
+- `src/lib/permissoes.ts`: quem vê o quê. Toda leitura e escrita passa por aqui.
+- `src/auth.ts`: sessão, conta ativa e segundo fator, conferidos no banco a cada requisição.
+- `src/lib/arquivos.ts`: tipos e tamanho de documento.
+
+## Antes de publicar
+
+- [ ] Repositório privado. Nunca reaproveitar a chave e a senha antigas, que estão no histórico.
+- [ ] Projeto no Supabase com cadastro público desligado, segundo fator TOTP ligado e bucket privado `documentos`.
+- [ ] Preencher as variáveis de `.env.example` e rodar `npm run banco:migrar` e `npm run admin:criar`.
+- [ ] Repetir entrada, segundo fator, envio e download no Supabase real. O emulador não prova o serviço.
+
 ## Pilha
 
-Next.js, TypeScript, Tailwind e Prisma. O banco atual é SQLite e passa a PostgreSQL na fatia 1.
+Next.js 16, TypeScript, Tailwind, Prisma 7, PostgreSQL e Supabase (login e arquivos).

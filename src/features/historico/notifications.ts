@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
+import { clientesCompletos, projetosVisiveis } from "@/lib/permissoes";
 
 export interface NotificacaoDados {
   aniversariantes: {
@@ -37,11 +38,7 @@ export async function buscarDadosNotificacoes(): Promise<NotificacaoDados> {
   const mesHoje = hoje.getMonth() + 1;
 
   const clientesNascimento = await prisma.cliente.findMany({
-    where: {
-      dataNascimento: {
-        not: null,
-      },
-    },
+    where: { AND: [{ dataNascimento: { not: null } }, clientesCompletos(session.user)] },
     select: {
       id: true,
       nome: true,
@@ -62,9 +59,7 @@ export async function buscarDadosNotificacoes(): Promise<NotificacaoDados> {
 
   // 2. Buscar projetos com pendências ativas
   const pendencias = await prisma.projeto.findMany({
-    where: {
-      status: "COM_PENDENCIA",
-    },
+    where: { AND: [{ status: "COM_PENDENCIA" }, projetosVisiveis(session.user)] },
     select: {
       id: true,
       nome: true,
@@ -77,8 +72,9 @@ export async function buscarDadosNotificacoes(): Promise<NotificacaoDados> {
     take: 5,
   });
 
-  // 3. Buscar eventos operacionais recentes (últimos 5 eventos gerais)
+  // 3. Buscar eventos recentes dos projetos que o usuário pode ver
   const eventosDb = await prisma.historicoEvento.findMany({
+    where: { projeto: { is: projetosVisiveis(session.user) } },
     select: {
       id: true,
       tipo: true,

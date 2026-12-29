@@ -32,6 +32,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -40,15 +41,5 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# sqlite database
-/prisma/dev.db
-/prisma/dev.db-journal
-
-# local uploads
-/public/uploads/
-
-# open-next
-/.open-next/
-
-# wrangler
-/.wrangler/
+# ambiente local de teste
+/.local/

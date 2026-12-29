@@ -2,6 +2,8 @@
 
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
+import { podeEscrever, projetosVisiveis } from "@/lib/permissoes";
+import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { KanbanStatus, ProjetoCard, ProjetoComRelacoes } from "@/types";
 import {
@@ -10,6 +12,7 @@ import {
   transicaoPendenciaSchema,
   transicaoLiberadoSchema,
   transicaoPagoSchema,
+  reordenarSchema,
 } from "./validations";
 import {
   isTransicaoPermitida,
@@ -28,7 +31,7 @@ export async function criarProjeto(formData: FormData): Promise<ActionResult> {
     return { success: false, error: "Não autorizado" };
   }
 
-  if (session.user.role === "VISUALIZADOR") {
+  if (!podeEscrever(session.user)) {
     return { success: false, error: "Acesso negado: Perfil visualizador não possui permissão de escrita" };
   }
 
@@ -117,29 +120,16 @@ export async function moverCard(
     return { success: false, error: "Não autorizado" };
   }
 
-  if (session.user.role === "VISUALIZADOR") {
+  if (!podeEscrever(session.user)) {
     return { success: false, error: "Acesso negado: Perfil visualizador não possui permissão de escrita" };
   }
 
-  const projeto = await prisma.projeto.findUnique({
-    where: { id: projetoId },
-    include: { checklistItems: true },
+  const projeto = await prisma.projeto.findFirst({
+    where: { AND: [{ id: projetoId }, projetosVisiveis(session.user)] },
   });
 
   if (!projeto) {
     return { success: false, error: "Projeto não encontrado" };
-  }
-
-  // RLS Lógico: Se não for ADMIN, o colaborador só pode mover projetos que ele criou ou pelos quais é responsável
-  if (
-    session.user.role !== "ADMIN" &&
-    projeto.responsavelId !== session.user.id &&
-    projeto.criadorId !== session.user.id
-  ) {
-    return {
-      success: false,
-      error: "Acesso negado: Você não possui permissão para gerenciar este projeto",
-    };
   }
 
   if (!isTransicaoPermitida(projeto.status as KanbanStatus, novoStatus)) {
@@ -295,55 +285,35 @@ export async function buscarProjetos(filtros?: {
     return [];
   }
 
-  const where: Record<string, any> = {};
-
-  // RLS Lógico: Se o usuário NÃO for ADMIN, ele só pode ver os projetos onde é criador ou responsável
-  if (session.user.role !== "ADMIN") {
-    where.AND = [
-      {
-        OR: [
-          { responsavelId: session.user.id },
-          { criadorId: session.user.id },
-        ],
-      },
-    ];
-  }
+  // A regra de acesso entra em AND: filtro do usuário só restringe, nunca amplia.
+  const condicoes: Prisma.ProjetoWhereInput[] = [projetosVisiveis(session.user)];
 
   if (filtros?.responsavelId) {
-    where.responsavelId = filtros.responsavelId;
+    condicoes.push({ responsavelId: String(filtros.responsavelId) });
   }
   if (filtros?.status) {
-    where.status = filtros.status;
+    condicoes.push({ status: String(filtros.status) });
   }
   if (filtros?.busca) {
-    const buscaFilter = {
+    const contains = String(filtros.busca);
+    condicoes.push({
       OR: [
-        { nome: { contains: filtros.busca } },
-        {
-          cliente: {
-            nome: { contains: filtros.busca },
-          },
-        },
+        { nome: { contains, mode: "insensitive" } },
+        { cliente: { nome: { contains, mode: "insensitive" } } },
       ],
-    };
-    if (where.AND) {
-      where.AND.push(buscaFilter);
-    } else {
-      where.AND = [buscaFilter];
-    }
+    });
   }
 
   const projetos = await prisma.projeto.findMany({
-    where,
+    where: { AND: condicoes },
     include: {
-      cliente: { select: { id: true, nome: true, cpfCnpj: true } },
+      cliente: { select: { id: true, nome: true } },
       responsavel: { select: { id: true, name: true, email: true } },
     },
     orderBy: { posicao: "asc" },
   });
 
-  // Em SQLite, os campos status e enums são string, o TypeScript resolve com typecast
-  return projetos as unknown as ProjetoCard[];
+  return projetos satisfies ProjetoCard[];
 }
 
 export async function buscarProjetoDetalhe(projetoId: string) {
@@ -352,8 +322,8 @@ export async function buscarProjetoDetalhe(projetoId: string) {
     return null;
   }
 
-  const projeto = await prisma.projeto.findUnique({
-    where: { id: projetoId },
+  const projeto = await prisma.projeto.findFirst({
+    where: { AND: [{ id: projetoId }, projetosVisiveis(session.user)] },
     include: {
       cliente: true,
       responsavel: { select: { id: true, name: true, email: true } },
@@ -379,20 +349,7 @@ export async function buscarProjetoDetalhe(projetoId: string) {
     },
   });
 
-  if (!projeto) {
-    return null;
-  }
-
-  // RLS Lógico: Se o usuário NÃO for ADMIN, ele só pode ver se for criador ou responsável do projeto
-  if (
-    session.user.role !== "ADMIN" &&
-    projeto.responsavelId !== session.user.id &&
-    projeto.criadorId !== session.user.id
-  ) {
-    return null;
-  }
-
-  return projeto as unknown as ProjetoComRelacoes;
+  return projeto satisfies ProjetoComRelacoes | null;
 }
 
 export async function reordenarCards(
@@ -403,30 +360,25 @@ export async function reordenarCards(
     return { success: false, error: "Não autorizado" };
   }
 
-  if (session.user.role === "VISUALIZADOR") {
+  if (!podeEscrever(session.user)) {
     return { success: false, error: "Acesso negado: Perfil visualizador não possui permissão de escrita" };
   }
 
-  // RLS Lógico: Se não for ADMIN, verificar se todos os projetos pertencem ao usuário
-  if (session.user.role !== "ADMIN") {
-    const ids = updates.map((u) => u.id);
-    const count = await prisma.projeto.count({
-      where: {
-        id: { in: ids },
-        OR: [
-          { responsavelId: session.user.id },
-          { criadorId: session.user.id },
-        ],
-      },
-    });
+  const parsed = reordenarSchema.safeParse(updates);
+  if (!parsed.success) {
+    return { success: false, error: "Dados inválidos" };
+  }
 
-    if (count !== updates.length) {
-      return { success: false, error: "Acesso negado: Um ou mais projetos não pertencem a você" };
-    }
+  const ids = new Set(parsed.data.map((u) => u.id));
+  const permitidos = await prisma.projeto.count({
+    where: { AND: [{ id: { in: [...ids] } }, projetosVisiveis(session.user)] },
+  });
+  if (permitidos !== ids.size) {
+    return { success: false, error: "Um ou mais projetos não estão sob sua responsabilidade" };
   }
 
   await prisma.$transaction(
-    updates.map((update) =>
+    parsed.data.map((update) =>
       prisma.projeto.update({
         where: { id: update.id },
         data: { posicao: update.posicao },

@@ -3,12 +3,13 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { X, Loader2, Plus, Calendar } from 'lucide-react';
 import { criarProjeto } from '@/features/projetos/actions';
+import { formatTelefone } from '@/utils/format';
 import { toast } from 'sonner';
 
 interface ClienteOption {
   id: string;
   nome: string;
-  cpfCnpj: string;
+  telefone: string | null;
 }
 
 interface CriarProjetoModalProps {
@@ -83,7 +84,7 @@ export function CriarProjetoModal({
     const termo = clienteBusca.toLowerCase();
     return (
       c.nome.toLowerCase().includes(termo) ||
-      c.cpfCnpj.toLowerCase().includes(termo)
+      (c.telefone ?? '').includes(termo)
     );
   });
 
@@ -262,7 +263,7 @@ export function CriarProjetoModal({
                             {cliente.nome}
                           </p>
                           <p className="text-xs text-text-tertiary">
-                            {cliente.cpfCnpj}
+                            {cliente.telefone ? formatTelefone(cliente.telefone) : 'Sem telefone'}
                           </p>
                         </div>
                       </button>

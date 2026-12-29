@@ -1,141 +1,126 @@
+import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { uploadFile } from "@/lib/storage";
-import { rateLimit } from "@/lib/rate-limit";
+import { clientesCompletos, podeEscrever, projetosVisiveis } from "@/lib/permissoes";
+import { apagarArquivo, guardarArquivo } from "@/lib/storage";
+import { identificarArquivo, TAMANHO_MAXIMO_MB } from "@/lib/arquivos";
+import { dentroDoLimite } from "@/lib/rate-limit";
+
+function erro(mensagem: string, status: number) {
+  return NextResponse.json({ error: mensagem }, { status });
+}
+
+function campo(formData: FormData, nome: string): string | null {
+  const valor = formData.get(nome);
+  return typeof valor === "string" && valor ? valor : null;
+}
 
 export async function POST(request: NextRequest) {
+  const session = await auth();
+  if (!session) return erro("Não autorizado", 401);
+  if (!podeEscrever(session.user)) return erro("Seu perfil não permite enviar documentos", 403);
+
+  if (!(await dentroDoLimite(`upload:${session.user.id}`, { janelaMs: 60_000, maximo: 10 }))) {
+    return erro("Limite de 10 envios por minuto. Tente de novo em instantes.", 429);
+  }
+
+  let formData: FormData;
   try {
-    const session = await auth();
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
-    }
+    formData = await request.formData();
+  } catch {
+    return erro("Envio inválido", 400);
+  }
 
-    if (session.user.role === "VISUALIZADOR") {
-      return NextResponse.json(
-        { error: "Acesso negado: Perfil visualizador não possui permissão para upload" },
-        { status: 403 }
-      );
-    }
+  const file = formData.get("file");
+  const projetoId = campo(formData, "projetoId");
+  const clienteId = campo(formData, "clienteId");
+  const checklistItemId = campo(formData, "checklistItemId");
+  const tipoDocumentoId = campo(formData, "tipoDocumentoId");
 
-    // Rate Limit: máximo de 10 uploads por minuto por usuário
-    const limiter = rateLimit(`upload:${session.user.id}`, {
-      intervalMs: 60 * 1000,
-      maxRequests: 10,
+  if (!(file instanceof File)) return erro("Nenhum arquivo enviado", 400);
+  if (file.size > TAMANHO_MAXIMO_MB * 1024 * 1024) {
+    return erro(`Arquivo muito grande. Máximo: ${TAMANHO_MAXIMO_MB} MB`, 400);
+  }
+  if (!projetoId === !clienteId) return erro("Informe um projeto ou um cliente", 400);
+
+  // A mesma resposta para "não existe" e "não é seu" evita revelar o que existe.
+  if (projetoId) {
+    const projeto = await prisma.projeto.findFirst({
+      where: { AND: [{ id: projetoId }, projetosVisiveis(session.user)] },
+      select: { id: true },
     });
-
-    if (!limiter.success) {
-      return NextResponse.json(
-        { error: "Muitas requisições. Limite de uploads excedido (máximo 10 por minuto). Tente novamente em breve." },
-        { status: 429 }
-      );
-    }
-
-    const formData = await request.formData();
-    const file = formData.get("file") as File;
-    const projetoId = formData.get("projetoId") as string | null;
-    const clienteId = formData.get("clienteId") as string | null;
-    const checklistItemId = formData.get("checklistItemId") as string | null;
-    const tipoDocumentoId = formData.get("tipoDocumentoId") as string | null;
-
-    if (!file) {
-      return NextResponse.json(
-        { error: "Nenhum arquivo enviado" },
-        { status: 400 }
-      );
-    }
-
-    const maxSize = 10 * 1024 * 1024; // 10MB
-    if (file.size > maxSize) {
-      return NextResponse.json(
-        { error: "Arquivo muito grande. Máximo: 10MB" },
-        { status: 400 }
-      );
-    }
-
-    const allowedTypes = [
-      "application/pdf",
-      "image/jpeg",
-      "image/png",
-      "image/webp",
-      "application/msword",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "application/vnd.ms-excel",
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    ];
-
-    if (!allowedTypes.includes(file.type)) {
-      return NextResponse.json(
-        { error: "Tipo de arquivo não permitido" },
-        { status: 400 }
-      );
-    }
-
-    let folder = "geral";
-    if (projetoId) folder = `projetos/${projetoId}`;
-    else if (clienteId) folder = `clientes/${clienteId}`;
-
-    let uploadResult;
-    try {
-      uploadResult = await uploadFile(file, folder);
-    } catch (uploadError: any) {
-      return NextResponse.json(
-        { error: `Erro ao salvar arquivo: ${uploadError.message || "Erro interno"}` },
-        { status: 500 }
-      );
-    }
-
-    const { storageName } = uploadResult;
-
-    // Criar o registro no banco com um placeholder temporário para a URL
-    const documento = await prisma.documentoUpload.create({
-      data: {
-        nomeOriginal: file.name,
-        nomeStorage: storageName,
-        url: `/api/documentos/download?id=PENDING`,
-        tamanho: file.size,
-        tipo: file.type,
-        uploadPorId: session.user.id,
-        projetoId: projetoId || undefined,
-        clienteId: clienteId || undefined,
-        checklistItemId: checklistItemId || undefined,
-        tipoDocumentoId: tipoDocumentoId || undefined,
-      },
+    if (!projeto) return erro("Projeto não encontrado", 404);
+  } else {
+    const cliente = await prisma.cliente.findFirst({
+      where: { AND: [{ id: clienteId! }, clientesCompletos(session.user)] },
+      select: { id: true },
     });
+    if (!cliente) return erro("Cliente não encontrado", 404);
+  }
 
-    // Atualiza a URL contendo o ID real gerado pelo banco para a rota de download segura
-    const updatedDocumento = await prisma.documentoUpload.update({
-      where: { id: documento.id },
-      data: {
-        url: `/api/documentos/download?id=${documento.id}`,
-      },
+  if (checklistItemId) {
+    const item = await prisma.documentoChecklist.findFirst({
+      where: { id: checklistItemId, projetoId: projetoId ?? "" },
+      select: { documento: { select: { id: true } } },
     });
+    if (!item) return erro("Item do checklist não encontrado", 404);
+    if (item.documento) return erro("Este item já tem um documento", 409);
+  }
 
-    if (checklistItemId) {
-      await prisma.documentoChecklist.update({
-        where: { id: checklistItemId },
-        data: { enviado: true },
+  if (tipoDocumentoId) {
+    const tipo = await prisma.tipoDocumento.findFirst({ where: { id: tipoDocumentoId, ativo: true } });
+    if (!tipo) return erro("Tipo de documento não encontrado", 404);
+  }
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const formato = identificarArquivo(file.name, bytes);
+  if (!formato) return erro("Arquivo não aceito. Envie PDF, imagem, Word ou Excel.", 400);
+
+  const pasta = projetoId ? `projetos/${projetoId}` : `clientes/${clienteId}`;
+  const caminho = `${pasta}/${randomUUID()}.${formato.extensao}`;
+
+  try {
+    await guardarArquivo(caminho, bytes, formato.mime);
+  } catch (e) {
+    console.error(e);
+    return erro("Não foi possível guardar o arquivo", 502);
+  }
+
+  try {
+    const documento = await prisma.$transaction(async (tx) => {
+      const criado = await tx.documentoUpload.create({
+        data: {
+          nomeOriginal: file.name.slice(0, 255),
+          nomeStorage: caminho,
+          tamanho: bytes.length,
+          tipo: formato.mime,
+          uploadPorId: session.user.id,
+          projetoId,
+          clienteId,
+          checklistItemId,
+          tipoDocumentoId,
+        },
+        select: { id: true, nomeOriginal: true, tamanho: true, tipo: true, createdAt: true },
       });
-    }
-
-    if (projetoId) {
-      await prisma.historicoEvento.create({
+      if (checklistItemId) {
+        await tx.documentoChecklist.update({ where: { id: checklistItemId }, data: { enviado: true } });
+      }
+      await tx.historicoEvento.create({
         data: {
           tipo: "UPLOAD",
-          descricao: `Documento "${file.name}" enviado`,
+          descricao: `Documento "${criado.nomeOriginal}" enviado`,
           projetoId,
           userId: session.user.id,
-          dados: JSON.stringify({ documentoId: updatedDocumento.id, nomeOriginal: file.name }),
+          dados: JSON.stringify({ documentoId: criado.id, clienteId }),
         },
       });
-    }
-
-    return NextResponse.json({ documento: updatedDocumento }, { status: 201 });
-  } catch (error) {
-    console.error("Upload error:", error);
-    return NextResponse.json(
-      { error: "Erro interno do servidor" },
-      { status: 500 }
-    );
+      return criado;
+    });
+    return NextResponse.json({ documento }, { status: 201 });
+  } catch (e) {
+    console.error("Falha ao registrar documento:", e);
+    await apagarArquivo(caminho);
+    return erro("Não foi possível registrar o documento", 500);
   }
 }

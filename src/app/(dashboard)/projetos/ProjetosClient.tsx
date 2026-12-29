@@ -6,7 +6,7 @@ import type { ProjetoCard } from "@/types";
 interface Cliente {
   id: string;
   nome: string;
-  cpfCnpj: string;
+  telefone: string | null;
 }
 
 interface Colaborador {

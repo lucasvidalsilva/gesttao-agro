@@ -20,13 +20,14 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { formatCPFCNPJ, formatTelefone, formatData } from "@/utils/format";
 import { KANBAN_COLUMNS } from "@/lib/kanban-rules";
+import { TAMANHO_MAXIMO_MB } from "@/lib/arquivos";
 import ClienteFormModal from "@/components/forms/ClienteFormModal";
 import type { KanbanStatus } from "@/types";
 
 interface ProjetoItem {
   id: string;
   nome: string;
-  status: KanbanStatus;
+  status: string;
   dataInicio: Date | string;
   createdAt: Date | string;
   responsavel: {
@@ -37,8 +38,6 @@ interface ProjetoItem {
 interface DocumentoItem {
   id: string;
   nomeOriginal: string;
-  nomeStorage: string;
-  url: string;
   tamanho: number;
   tipo: string;
   createdAt: Date | string;
@@ -72,7 +71,7 @@ interface ClienteDetailClientProps {
   tiposDocumentos: TipoDocumento[];
 }
 
-function getStatusConfig(status: KanbanStatus) {
+function getStatusConfig(status: string) {
   return KANBAN_COLUMNS.find((col) => col.id === status) ?? KANBAN_COLUMNS[0];
 }
 
@@ -420,7 +419,7 @@ export default function ClienteDetailClient({ cliente, tiposDocumentos }: Client
             {isUploading ? "Enviando..." : "Arraste arquivos aqui ou clique para selecionar"}
           </p>
           <p className="mt-1 text-xs text-text-tertiary">
-            PDF, imagens, Word ou Excel — máximo 10MB por arquivo
+            PDF, imagens, Word ou Excel — máximo {TAMANHO_MAXIMO_MB} MB por arquivo
           </p>
         </div>
 

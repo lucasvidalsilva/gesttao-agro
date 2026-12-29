@@ -1,39 +1,36 @@
-import { auth } from "@/auth";
-import { NextResponse } from "next/server";
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
 
-const protectedRoutes = ["/dashboard", "/projetos", "/clientes", "/usuarios"];
-const adminRoutes = ["/usuarios", "/dashboard"];
+/**
+ * Renova a sessão e adianta o redirecionamento de quem não entrou.
+ * Não é a barreira de segurança: cada leitura e escrita confere a permissão em auth().
+ */
+export default async function proxy(request: NextRequest) {
+  let resposta = NextResponse.next({ request });
 
-export default auth((req) => {
-  const { pathname } = req.nextUrl;
-  const isAuthenticated = !!req.auth;
-  const userRole = req.auth?.user?.role;
+  const supabase = createServerClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+    cookieOptions: { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production" },
+    cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll: (novos, cabecalhos) => {
+        novos.forEach(({ name, value }) => request.cookies.set(name, value));
+        resposta = NextResponse.next({ request });
+        novos.forEach(({ name, value, options }) => resposta.cookies.set(name, value, options));
+        Object.entries(cabecalhos ?? {}).forEach(([nome, valor]) => resposta.headers.set(nome, valor));
+      },
+    },
+  });
 
-  const isProtectedRoute = protectedRoutes.some((route) =>
-    pathname.startsWith(route)
-  );
+  const { data } = await supabase.auth.getClaims();
+  const { pathname } = request.nextUrl;
 
-  const isAdminRoute = adminRoutes.some((route) =>
-    pathname.startsWith(route)
-  );
-
-  if (!isAuthenticated && isProtectedRoute) {
-    const loginUrl = new URL("/login", req.nextUrl.origin);
-    loginUrl.searchParams.set("callbackUrl", pathname);
-    return NextResponse.redirect(loginUrl);
+  if (!data && pathname !== "/login" && !pathname.startsWith("/api/")) {
+    return NextResponse.redirect(new URL("/login", request.url));
   }
 
-  if (isAuthenticated && pathname === "/login") {
-    return NextResponse.redirect(new URL("/projetos", req.nextUrl.origin));
-  }
-
-  if (isAuthenticated && isAdminRoute && userRole !== "ADMIN") {
-    return NextResponse.redirect(new URL("/projetos", req.nextUrl.origin));
-  }
-
-  return NextResponse.next();
-});
+  return resposta;
+}
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!_next/static|_next/image|.*\\.(?:ico|png|svg|webp)$).*)"],
 };

@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
+import { clientesCompletos, ehAdmin, podeEscrever, projetosVisiveis } from "@/lib/permissoes";
 import { revalidatePath } from "next/cache";
 import { criarClienteSchema, atualizarClienteSchema } from "@/features/projetos/validations";
 
@@ -17,7 +18,7 @@ export async function criarCliente(formData: FormData): Promise<ActionResult> {
     return { success: false, error: "Não autorizado" };
   }
 
-  if (session.user.role === "VISUALIZADOR") {
+  if (!podeEscrever(session.user)) {
     return { success: false, error: "Acesso negado: Perfil visualizador não possui permissão de escrita" };
   }
 
@@ -43,7 +44,7 @@ export async function criarCliente(formData: FormData): Promise<ActionResult> {
   });
 
   if (existente) {
-    return { success: false, error: "CPF/CNPJ já cadastrado" };
+    return { success: false, error: "CPF/CNPJ já cadastrado. Procure o cliente na lista ou fale com o administrador." };
   }
 
   const cliente = await prisma.cliente.create({
@@ -80,7 +81,7 @@ export async function atualizarCliente(
     return { success: false, error: "Não autorizado" };
   }
 
-  if (session.user.role === "VISUALIZADOR") {
+  if (!podeEscrever(session.user)) {
     return { success: false, error: "Acesso negado: Perfil visualizador não possui permissão de escrita" };
   }
 
@@ -101,6 +102,14 @@ export async function atualizarCliente(
       success: false,
       error: parsed.error.issues[0]?.message || "Dados inválidos",
     };
+  }
+
+  const permitido = await prisma.cliente.findFirst({
+    where: { AND: [{ id: parsed.data.id }, clientesCompletos(session.user)] },
+    select: { id: true },
+  });
+  if (!permitido) {
+    return { success: false, error: "Cliente não encontrado" };
   }
 
   const existente = await prisma.cliente.findFirst({
@@ -139,132 +148,61 @@ export async function atualizarCliente(
   return { success: true };
 }
 
-export async function buscarClientes(busca?: string) {
+/**
+ * Nome e contato de todos os clientes. CPF/CNPJ e projetos só vêm preenchidos
+ * para quem é responsável por algum projeto do cliente e para o admin.
+ */
+export async function buscarClientes() {
   const session = await auth();
-  if (!session?.user?.id) {
-    return [];
-  }
+  if (!session) return [];
 
-  const where: Record<string, any> = {};
-
-  // RLS Lógico: Se o usuário NÃO for ADMIN, ele só vê clientes vinculados a projetos dele
-  if (session.user.role !== "ADMIN") {
-    where.projetos = {
-      some: {
-        OR: [
-          { responsavelId: session.user.id },
-          { criadorId: session.user.id },
-        ],
-      },
-    };
-  }
-
-  if (busca) {
-    const buscaFilter = {
-      OR: [
-        { nome: { contains: busca } },
-        { cpfCnpj: { contains: busca.replace(/\D/g, "") } },
-        { email: { contains: busca } },
-      ],
-    };
-
-    if (session.user.role !== "ADMIN") {
-      where.AND = [
-        { projetos: where.projetos },
-        buscaFilter,
-      ];
-      delete where.projetos;
-    } else {
-      where.OR = buscaFilter.OR;
-    }
-  }
-
+  const visiveis = projetosVisiveis(session.user);
   const clientes = await prisma.cliente.findMany({
-    where,
-    include: {
-      projetos: {
-        where: session.user.role !== "ADMIN" ? {
-          OR: [
-            { responsavelId: session.user.id },
-            { criadorId: session.user.id },
-          ],
-        } : undefined,
-        select: { id: true, nome: true, status: true },
-      },
-      _count: {
-        select: { documentos: true, projetos: true },
-      },
+    select: {
+      id: true,
+      nome: true,
+      telefone: true,
+      email: true,
+      cpfCnpj: true,
+      projetos: { where: visiveis, select: { id: true, nome: true, status: true } },
     },
     orderBy: { nome: "asc" },
   });
 
-  return clientes as any;
+  return clientes.map(({ cpfCnpj, ...cliente }) => {
+    const completo = ehAdmin(session.user) || cliente.projetos.length > 0;
+    return { ...cliente, completo, cpfCnpj: completo ? cpfCnpj : null };
+  });
 }
 
 export async function buscarClienteDetalhe(clienteId: string) {
   const session = await auth();
-  if (!session?.user?.id) {
-    return null;
-  }
+  if (!session) return null;
 
-  // RLS Lógico: Se não for ADMIN, verifica se o usuário está associado a algum projeto deste cliente
-  if (session.user.role !== "ADMIN") {
-    const count = await prisma.projeto.count({
-      where: {
-        clienteId,
-        OR: [
-          { responsavelId: session.user.id },
-          { criadorId: session.user.id },
-        ],
-      },
-    });
-
-    if (count === 0) {
-      return null; // Acesso negado
-    }
-  }
-
-  const cliente = await prisma.cliente.findUnique({
-    where: { id: clienteId },
+  return prisma.cliente.findFirst({
+    where: { AND: [{ id: clienteId }, clientesCompletos(session.user)] },
     include: {
       projetos: {
-        where: session.user.role !== "ADMIN" ? {
-          OR: [
-            { responsavelId: session.user.id },
-            { criadorId: session.user.id },
-          ],
-        } : undefined,
-        include: {
-          responsavel: { select: { name: true } },
-        },
+        where: projetosVisiveis(session.user),
+        include: { responsavel: { select: { name: true } } },
         orderBy: { createdAt: "desc" },
       },
+      // Documentos do cadastro do cliente. Os de projeto ficam no projeto.
       documentos: {
-        where: session.user.role !== "ADMIN" ? {
-          OR: [
-            { uploadPorId: session.user.id },
-            {
-              projeto: {
-                OR: [
-                  { responsavelId: session.user.id },
-                  { criadorId: session.user.id },
-                ],
-              },
-            },
-          ],
-        } : undefined,
+        select: { id: true, nomeOriginal: true, tamanho: true, tipo: true, createdAt: true, tipoDocumentoId: true },
         orderBy: { createdAt: "desc" },
       },
     },
   });
-
-  return cliente as any;
 }
 
+/** Lista para escolher o cliente de um projeto novo. Sem CPF/CNPJ. */
 export async function buscarClientesSimples() {
-  const clientes = await prisma.cliente.findMany({
-    select: { id: true, nome: true, cpfCnpj: true },
+  const session = await auth();
+  if (!session) return [];
+
+  return prisma.cliente.findMany({
+    select: { id: true, nome: true, telefone: true },
     orderBy: { nome: "asc" },
   });
-  return clientes;
 }

@@ -3,7 +3,8 @@
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { revalidatePath } from "next/cache";
-import { hash } from "bcrypt-ts";
+import { supabaseAdmin, supabaseDaSessao } from "@/lib/supabase/servidor";
+import { dentroDoLimite } from "@/lib/rate-limit";
 import { criarUsuarioSchema, resetarSenhaSchema } from "@/features/projetos/validations";
 
 type ActionResult = {
@@ -41,16 +42,32 @@ export async function criarUsuario(formData: FormData): Promise<ActionResult> {
     return { success: false, error: "E-mail já cadastrado" };
   }
 
-  const passwordHash = await hash(parsed.data.password, 12);
-
-  const usuario = await prisma.user.create({
-    data: {
-      name: parsed.data.name,
-      email: parsed.data.email,
-      passwordHash,
-      role: parsed.data.role,
-    },
+  const admin = supabaseAdmin();
+  const { data: conta, error } = await admin.auth.admin.createUser({
+    email: parsed.data.email,
+    password: parsed.data.password,
+    email_confirm: true,
   });
+  if (error || !conta.user) {
+    console.error("Falha ao criar conta:", error?.code);
+    return { success: false, error: "Não foi possível criar a conta. Confira o e-mail e a senha." };
+  }
+
+  let usuario;
+  try {
+    usuario = await prisma.user.create({
+      data: {
+        id: conta.user.id,
+        name: parsed.data.name,
+        email: parsed.data.email,
+        role: parsed.data.role,
+      },
+    });
+  } catch (e) {
+    console.error("Falha ao gravar usuário:", e);
+    await admin.auth.admin.deleteUser(conta.user.id);
+    return { success: false, error: "Não foi possível criar o usuário" };
+  }
 
   await prisma.historicoEvento.create({
     data: {
@@ -92,19 +109,20 @@ export async function resetarSenha(formData: FormData): Promise<ActionResult> {
     return { success: false, error: "Usuário não encontrado" };
   }
 
-  const passwordHash = await hash(parsed.data.newPassword, 12);
-
-  const updatedUser = await prisma.user.update({
-    where: { id: parsed.data.userId },
-    data: { passwordHash },
+  const { error } = await supabaseAdmin().auth.admin.updateUserById(user.id, {
+    password: parsed.data.newPassword,
   });
+  if (error) {
+    console.error("Falha ao redefinir senha:", error.code);
+    return { success: false, error: "Não foi possível redefinir a senha" };
+  }
 
   await prisma.historicoEvento.create({
     data: {
       tipo: "ALTERACAO",
-      descricao: `Senha do colaborador "${updatedUser.name}" redefinida`,
+      descricao: `Senha do colaborador "${user.name}" redefinida`,
       userId: session.user.id,
-      dados: JSON.stringify({ userId: updatedUser.id, email: updatedUser.email }),
+      dados: JSON.stringify({ userId: user.id, email: user.email }),
     },
   });
 
@@ -171,7 +189,7 @@ export async function buscarUsuarios() {
 
 export async function buscarColaboradores() {
   const session = await auth();
-  if (!session?.user?.id) {
+  if (!session || session.user.role !== "ADMIN") {
     return [];
   }
 
@@ -185,113 +203,99 @@ export async function buscarColaboradores() {
 
 export async function obterStatusMfa() {
   const session = await auth();
-  if (!session?.user?.id) {
-    return { enabled: false, email: "" };
-  }
+  if (!session) return { enabled: false, email: "" };
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { twoFactorEnabled: true, email: true },
+    select: { mfaAtivo: true },
   });
+  return { enabled: user?.mfaAtivo ?? false, email: session.user.email };
+}
 
+type SegredoMfa = { factorId: string; secret: string; qrCodeUrl: string };
+
+export async function gerarSegredoMfa(): Promise<
+  { success: true; data: SegredoMfa } | { success: false; error: string }
+> {
+  const session = await auth();
+  if (!session || session.user.role !== "ADMIN") return { success: false, error: "Não autorizado" };
+
+  const atual = await prisma.user.findUnique({ where: { id: session.user.id }, select: { mfaAtivo: true } });
+  if (atual?.mfaAtivo) return { success: false, error: "O segundo fator já está ativo" };
+
+  const { auth: conta } = await supabaseDaSessao();
+
+  // Uma tentativa abandonada deixa um fator pendente, que impede criar outro.
+  const { data: fatores } = await conta.mfa.listFactors();
+  for (const fator of fatores?.all ?? []) {
+    if (fator.status === "unverified") await conta.mfa.unenroll({ factorId: fator.id });
+  }
+
+  const { data, error } = await conta.mfa.enroll({ factorType: "totp", issuer: "Gestão Agro" });
+  if (error) {
+    console.error("Falha ao gerar segundo fator:", error.code);
+    return { success: false, error: "Não foi possível iniciar a configuração" };
+  }
   return {
-    enabled: user?.twoFactorEnabled || false,
-    email: user?.email || "",
+    success: true,
+    data: { factorId: data.id, secret: data.totp.secret, qrCodeUrl: data.totp.qr_code },
   };
 }
 
-export async function gerarSegredoMfa() {
-  const session = await auth();
-  if (!session?.user?.id || session.user.role !== "ADMIN") {
-    throw new Error("Não autorizado");
+async function conferirCodigo(userId: string, factorId: string, code: string): Promise<string | null> {
+  if (!/^\d{6}$/.test(code)) return "Código de verificação inválido.";
+  if (!(await dentroDoLimite(`mfa:${userId}`, { janelaMs: 60_000, maximo: 5 }))) {
+    return "Muitas tentativas. Aguarde um minuto e tente de novo.";
   }
-
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-  });
-
-  if (!user) {
-    throw new Error("Usuário não encontrado");
-  }
-
-  const { generateSecret, getProvisioningUri } = await import("@/utils/totp");
-  const secret = generateSecret();
-  const uri = getProvisioningUri(user.email, secret);
-  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(uri)}`;
-
-  return { secret, qrCodeUrl };
+  const supabase = await supabaseDaSessao();
+  const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
+  return error ? "Código de verificação inválido." : null;
 }
 
-export async function ativarMfa(secret: string, code: string): Promise<ActionResult> {
+export async function ativarMfa(factorId: string, code: string): Promise<ActionResult> {
   const session = await auth();
-  if (!session?.user?.id || session.user.role !== "ADMIN") {
-    return { success: false, error: "Não autorizado" };
-  }
+  if (!session || session.user.role !== "ADMIN") return { success: false, error: "Não autorizado" };
 
-  const { verifyTotp } = await import("@/utils/totp");
-  const isValid = await verifyTotp(secret, code);
-  if (!isValid) {
-    return { success: false, error: "Código de verificação inválido." };
-  }
+  const erro = await conferirCodigo(session.user.id, factorId, code);
+  if (erro) return { success: false, error: erro };
 
-  await prisma.user.update({
-    where: { id: session.user.id },
-    data: {
-      twoFactorSecret: secret,
-      twoFactorEnabled: true,
-    },
-  });
-
-  // Gravar log de auditoria
-  await prisma.historicoEvento.create({
-    data: {
-      tipo: "ALTERACAO",
-      descricao: `Autenticação Multifator (MFA) ativada para o administrador "${session.user.name}"`,
-      userId: session.user.id,
-      dados: JSON.stringify({ email: session.user.email, action: "mfa_enabled" }),
-    },
-  });
-
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: session.user.id }, data: { mfaAtivo: true } }),
+    prisma.historicoEvento.create({
+      data: {
+        tipo: "ALTERACAO",
+        descricao: `Segundo fator ativado por "${session.user.name}"`,
+        userId: session.user.id,
+      },
+    }),
+  ]);
   return { success: true };
 }
 
 export async function desativarMfa(code: string): Promise<ActionResult> {
   const session = await auth();
-  if (!session?.user?.id || session.user.role !== "ADMIN") {
-    return { success: false, error: "Não autorizado" };
-  }
+  if (!session || session.user.role !== "ADMIN") return { success: false, error: "Não autorizado" };
 
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-  });
+  const supabase = await supabaseDaSessao();
+  const { data: fatores } = await supabase.auth.mfa.listFactors();
+  const fator = fatores?.totp[0];
+  if (!fator) return { success: false, error: "O segundo fator não está ativo nesta conta." };
 
-  if (!user || !user.twoFactorEnabled || !user.twoFactorSecret) {
-    return { success: false, error: "MFA não está ativo nesta conta." };
-  }
+  const erro = await conferirCodigo(session.user.id, fator.id, code);
+  if (erro) return { success: false, error: erro };
 
-  const { verifyTotp } = await import("@/utils/totp");
-  const isValid = await verifyTotp(user.twoFactorSecret, code);
-  if (!isValid) {
-    return { success: false, error: "Código de verificação inválido." };
-  }
+  const { error } = await (await supabaseDaSessao()).auth.mfa.unenroll({ factorId: fator.id });
+  if (error) return { success: false, error: "Não foi possível desativar o segundo fator" };
 
-  await prisma.user.update({
-    where: { id: session.user.id },
-    data: {
-      twoFactorSecret: null,
-      twoFactorEnabled: false,
-    },
-  });
-
-  // Gravar log de auditoria
-  await prisma.historicoEvento.create({
-    data: {
-      tipo: "ALTERACAO",
-      descricao: `Autenticação Multifator (MFA) desativada para o administrador "${session.user.name}"`,
-      userId: session.user.id,
-      dados: JSON.stringify({ email: session.user.email, action: "mfa_disabled" }),
-    },
-  });
-
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: session.user.id }, data: { mfaAtivo: false } }),
+    prisma.historicoEvento.create({
+      data: {
+        tipo: "ALTERACAO",
+        descricao: `Segundo fator desativado por "${session.user.name}"`,
+        userId: session.user.id,
+      },
+    }),
+  ]);
   return { success: true };
 }

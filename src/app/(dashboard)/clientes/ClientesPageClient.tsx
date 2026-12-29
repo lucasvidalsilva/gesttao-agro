@@ -5,25 +5,16 @@ import { Search, Plus, Users, Phone, Mail } from "lucide-react";
 import Link from "next/link";
 import ClienteFormModal from "@/components/forms/ClienteFormModal";
 import { formatCPFCNPJ, formatTelefone } from "@/utils/format";
-import type { KanbanStatus } from "@/types";
-
-interface ClienteProjeto {
-  id: string;
-  nome: string;
-  status: KanbanStatus;
-}
 
 interface ClienteListItem {
   id: string;
   nome: string;
-  cpfCnpj: string;
+  /** Só vem preenchido quando o usuário pode ver os dados completos. */
+  cpfCnpj: string | null;
+  completo: boolean;
   telefone: string | null;
   email: string | null;
-  _count: {
-    projetos: number;
-    documentos: number;
-  };
-  projetos: ClienteProjeto[];
+  projetos: { id: string }[];
 }
 
 interface ClientesPageClientProps {
@@ -36,10 +27,11 @@ export default function ClientesPageClient({ clientes }: ClientesPageClientProps
 
   const filteredClientes = clientes.filter((cliente) => {
     if (!search.trim()) return true;
-    const term = search.toLowerCase();
+    const term = search.trim().toLowerCase();
+    const digitos = term.replace(/\D/g, "");
     return (
       cliente.nome.toLowerCase().includes(term) ||
-      cliente.cpfCnpj.includes(term.replace(/\D/g, "")) ||
+      (digitos !== "" && cliente.cpfCnpj?.includes(digitos)) ||
       (cliente.email && cliente.email.toLowerCase().includes(term))
     );
   });
@@ -138,15 +130,19 @@ export default function ClientesPageClient({ clientes }: ClientesPageClientProps
                     className="group transition-colors duration-150 hover:bg-brand-50/40"
                   >
                     <td className="px-5 py-4">
-                      <Link
-                        href={`/clientes/${cliente.id}`}
-                        className="font-medium text-text-primary transition-colors duration-200 hover:text-brand-600"
-                      >
-                        {cliente.nome}
-                      </Link>
+                      {cliente.completo ? (
+                        <Link
+                          href={`/clientes/${cliente.id}`}
+                          className="font-medium text-text-primary transition-colors duration-200 hover:text-brand-600"
+                        >
+                          {cliente.nome}
+                        </Link>
+                      ) : (
+                        <span className="font-medium text-text-primary">{cliente.nome}</span>
+                      )}
                     </td>
                     <td className="px-5 py-4 text-sm text-text-secondary font-mono">
-                      {formatCPFCNPJ(cliente.cpfCnpj)}
+                      {cliente.cpfCnpj ? formatCPFCNPJ(cliente.cpfCnpj) : "Restrito"}
                     </td>
                     <td className="hidden px-5 py-4 md:table-cell">
                       {cliente.telefone ? (
@@ -170,16 +166,18 @@ export default function ClientesPageClient({ clientes }: ClientesPageClientProps
                     </td>
                     <td className="px-5 py-4 text-center">
                       <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-brand-100 px-2 text-xs font-semibold text-brand-700">
-                        {cliente._count.projetos}
+                        {cliente.completo ? cliente.projetos.length : "—"}
                       </span>
                     </td>
                     <td className="px-5 py-4 text-right">
-                      <Link
-                        href={`/clientes/${cliente.id}`}
-                        className="inline-flex items-center rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text-secondary transition-all duration-200 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700"
-                      >
-                        Ver detalhes
-                      </Link>
+                      {cliente.completo && (
+                        <Link
+                          href={`/clientes/${cliente.id}`}
+                          className="inline-flex items-center rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text-secondary transition-all duration-200 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700"
+                        >
+                          Ver detalhes
+                        </Link>
+                      )}
                     </td>
                   </tr>
                 ))}

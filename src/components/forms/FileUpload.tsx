@@ -11,12 +11,12 @@ import {
   CheckCircle2,
   AlertCircle,
 } from "lucide-react";
+import { TAMANHO_MAXIMO_MB } from "@/lib/arquivos";
 import { toast } from "sonner";
 
 interface UploadedFile {
   id: string;
   nomeOriginal: string;
-  url: string;
   tamanho: number;
   tipo: string;
 }
@@ -52,7 +52,7 @@ export default function FileUpload({
   checklistItemId,
   onUploadComplete,
   accept = ".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx",
-  maxSizeMB = 10,
+  maxSizeMB = TAMANHO_MAXIMO_MB,
   label = "Arraste arquivos aqui ou clique para selecionar",
   compact = false,
 }: FileUploadProps) {

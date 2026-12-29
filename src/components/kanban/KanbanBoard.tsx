@@ -19,7 +19,7 @@ import type { KanbanColumn as KanbanColumnType, ProjetoCard } from '@/types';
 interface ClienteOption {
   id: string;
   nome: string;
-  cpfCnpj: string;
+  telefone: string | null;
 }
 
 interface ColaboradorOption {

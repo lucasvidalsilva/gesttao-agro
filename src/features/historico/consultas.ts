@@ -1,42 +1,13 @@
-"use server";
+import "server-only";
 
+import { auth } from "@/auth";
+import { ehAdmin } from "@/lib/permissoes";
 import { prisma } from "@/lib/prisma";
 
-export async function registrarEvento(dados: {
-  tipo: "CRIACAO" | "MOVIMENTACAO" | "UPLOAD" | "ALTERACAO" | "OBSERVACAO";
-  descricao: string;
-  projetoId?: string;
-  userId: string;
-  dados?: Record<string, unknown>;
-}) {
-  const evento = await prisma.historicoEvento.create({
-    data: {
-      tipo: dados.tipo,
-      descricao: dados.descricao,
-      projetoId: dados.projetoId || null,
-      userId: dados.userId,
-      dados: (dados.dados as any) || null,
-    },
-  });
-
-  return evento;
-}
-
-export async function buscarHistoricoProjeto(projetoId: string) {
-  const historicos = await prisma.historicoEvento.findMany({
-    where: { projetoId },
-    include: {
-      user: {
-        select: { id: true, name: true, email: true },
-      },
-    },
-    orderBy: { createdAt: "desc" },
-  });
-
-  return historicos;
-}
-
 export async function buscarDashboardData() {
+  const session = await auth();
+  if (!session || !ehAdmin(session.user)) throw new Error("Não autorizado");
+
   const [
     totalProjetos,
     projetosPorStatus,
@@ -52,7 +23,12 @@ export async function buscarDashboardData() {
     prisma.projeto.findMany({
       take: 10,
       orderBy: { updatedAt: "desc" },
-      include: {
+      select: {
+        id: true,
+        nome: true,
+        status: true,
+        updatedAt: true,
+        valorProjeto: true,
         cliente: { select: { nome: true } },
         responsavel: { select: { name: true } },
       },

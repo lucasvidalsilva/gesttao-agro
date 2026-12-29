@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const SENHA_MINIMA = 10;
+
 export const criarProjetoSchema = z.object({
   nome: z
     .string()
@@ -42,6 +44,11 @@ export const transicaoPagoSchema = z.object({
   }),
 });
 
+export const reordenarSchema = z
+  .array(z.object({ id: z.string().min(1), posicao: z.number().int().min(0) }))
+  .min(1)
+  .max(1000);
+
 export const retornoAnaliseSchema = z.object({
   projetoId: z.string().min(1, "Projeto é obrigatório"),
 });
@@ -51,10 +58,7 @@ export const criarClienteSchema = z.object({
     .string()
     .min(3, "Nome deve ter no mínimo 3 caracteres")
     .max(200, "Nome deve ter no máximo 200 caracteres"),
-  cpfCnpj: z
-    .string()
-    .min(11, "CPF/CNPJ inválido")
-    .max(18, "CPF/CNPJ inválido"),
+  cpfCnpj: z.string().regex(/^(\d{11}|\d{14})$/, "CPF/CNPJ inválido"),
   telefone: z.string().optional(),
   email: z.string().email("E-mail inválido").optional().or(z.literal("")),
   dataNascimento: z.string().optional(),
@@ -70,10 +74,10 @@ export const criarUsuarioSchema = z.object({
     .string()
     .min(3, "Nome deve ter no mínimo 3 caracteres")
     .max(100, "Nome deve ter no máximo 100 caracteres"),
-  email: z.string().email("E-mail inválido"),
+  email: z.string().trim().toLowerCase().email("E-mail inválido"),
   password: z
     .string()
-    .min(6, "Senha deve ter no mínimo 6 caracteres")
+    .min(SENHA_MINIMA, `Senha deve ter no mínimo ${SENHA_MINIMA} caracteres`)
     .max(100, "Senha deve ter no máximo 100 caracteres"),
   role: z.enum(["ADMIN", "COLABORADOR", "VISUALIZADOR"], {
     message: "Perfil inválido",
@@ -81,10 +85,11 @@ export const criarUsuarioSchema = z.object({
 });
 
 export const resetarSenhaSchema = z.object({
-  userId: z.string().min(1),
+  userId: z.uuid(),
   newPassword: z
     .string()
-    .min(6, "Nova senha deve ter no mínimo 6 caracteres"),
+    .min(SENHA_MINIMA, `Nova senha deve ter no mínimo ${SENHA_MINIMA} caracteres`)
+    .max(100, "Nova senha deve ter no máximo 100 caracteres"),
 });
 
 export type CriarProjetoInput = z.infer<typeof criarProjetoSchema>;

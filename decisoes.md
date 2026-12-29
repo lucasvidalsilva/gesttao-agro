@@ -35,6 +35,27 @@
 - **Escolha:** começar do zero, sem migração, e testar só com dados fictícios.
 - **Por quê:** ninguém usa o sistema ainda.
 
+## 2026-12-28: login e acesso
+
+- **Escolha:** login do Supabase, com perfil, conta ativa e exigência de segundo fator lidos do nosso banco a cada requisição. O navegador não fala com o Supabase.
+- **Por quê:** desativar alguém precisa cortar o acesso na hora.
+- **Descartado:** login próprio com Auth.js, que guardava o perfil no token por 24 horas.
+
+## 2026-12-28: documentos
+
+- **Escolha:** bucket privado, download por rota que confere a permissão, conteúdo conferido no envio e limite de 4 MB.
+- **Por quê:** a Vercel recusa requisição acima de 4,5 MB.
+- **Descartado, por enquanto:** envio direto ao Supabase, que aceita arquivo maior e dá mais trabalho.
+
+## 2026-12-28: ambiente local
+
+- **Escolha:** PostgreSQL embutido e emulador próprio do Supabase.
+- **Por quê:** o Supabase local exige Docker no Windows.
+- **Limite:** não substitui o teste em um projeto Supabase real.
+
 ## Em aberto
 
 - **Visual:** Lucas vai trazer a referência. Até lá, só segurança e fluxo.
+- **CPF por meio de projeto novo:** qualquer colaborador pode criar um projeto para qualquer cliente e, com isso, passar a ver o CPF e os documentos dele. A criação fica no histórico. Falta Lucas dizer se isso basta ou se o admin deve aprovar.
+- **Documento acima de 4 MB:** confirmar com a consultoria se é comum.
+- **Perfil Visualizador:** hoje só vê nome e contato dos clientes. Definir se ainda serve.

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { signOut } from "next-auth/react";
+import { sair } from "@/features/sessao/actions";
 import {
   LayoutDashboard,
   FolderKanban,
@@ -77,7 +77,7 @@ export function Sidebar({ userRole }: SidebarProps) {
   };
 
   const handleLogout = async () => {
-    await signOut({ callbackUrl: "/login" });
+    await sair();
   };
 
   return (

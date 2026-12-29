@@ -11,12 +11,12 @@ export default async function DashboardLayout({
 }) {
   const session = await auth();
 
-  if (!session?.user) {
+  if (!session) {
     redirect("/login");
   }
 
-  const userName = session.user.name ?? "Usuário";
-  const userRole = (session.user as { role: string }).role ?? "COLABORADOR";
+  const userName = session.user.name;
+  const userRole = session.user.role;
 
   return (
     <div className="min-h-screen bg-surface-secondary">

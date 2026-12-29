@@ -13,6 +13,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { criarUsuario, resetarSenha, desativarUsuario } from "@/features/usuarios/actions";
+import { SENHA_MINIMA } from "@/features/projetos/validations";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -297,9 +298,9 @@ function CreateUserModal({ onClose }: { onClose: () => void }) {
               name="password"
               type="password"
               required
-              minLength={6}
+              minLength={SENHA_MINIMA}
               className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 text-gray-900 focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 transition-all"
-              placeholder="Mínimo 6 caracteres"
+              placeholder={`Mínimo ${SENHA_MINIMA} caracteres`}
             />
           </div>
 
@@ -404,9 +405,9 @@ function ResetPasswordModal({
               name="newPassword"
               type="password"
               required
-              minLength={6}
+              minLength={SENHA_MINIMA}
               className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 text-gray-900 focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 transition-all"
-              placeholder="Mínimo 6 caracteres"
+              placeholder={`Mínimo ${SENHA_MINIMA} caracteres`}
             />
           </div>
 

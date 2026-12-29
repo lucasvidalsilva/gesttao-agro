@@ -14,7 +14,7 @@ export default function PerfilPage() {
   });
 
   // Estado para fluxo de ativação
-  const [setupData, setSetupData] = useState<{ secret: string; qrCodeUrl: string } | null>(null);
+  const [setupData, setSetupData] = useState<{ factorId: string; secret: string; qrCodeUrl: string } | null>(null);
   const [verificationCode, setVerificationCode] = useState("");
 
   // Estado para fluxo de desativação
@@ -40,10 +40,14 @@ export default function PerfilPage() {
     try {
       setActionLoading(true);
       const res = await gerarSegredoMfa();
-      setSetupData(res);
+      if (!res.success) {
+        toast.error(res.error);
+        return;
+      }
+      setSetupData(res.data);
       toast.success("Segredo MFA gerado! Escaneie o QR Code.");
-    } catch (e: any) {
-      toast.error(e.message || "Erro ao iniciar configuração do MFA.");
+    } catch {
+      toast.error("Erro ao iniciar configuração do MFA.");
     } finally {
       setActionLoading(false);
     }
@@ -55,7 +59,7 @@ export default function PerfilPage() {
 
     try {
       setActionLoading(true);
-      const res = await ativarMfa(setupData.secret, verificationCode);
+      const res = await ativarMfa(setupData.factorId, verificationCode);
       if (res.success) {
         toast.success("Autenticação Multifator (MFA) ativada com sucesso!");
         setSetupData(null);

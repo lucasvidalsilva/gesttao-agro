@@ -28,8 +28,8 @@ export enum TipoEvento {
 export type ProjetoComRelacoes = Prisma.ProjetoGetPayload<{
   include: {
     cliente: true;
-    responsavel: true;
-    criador: true;
+    responsavel: { select: { id: true; name: true; email: true } };
+    criador: { select: { id: true; name: true; email: true } };
     checklistItems: {
       include: {
         documento: true;
@@ -38,7 +38,7 @@ export type ProjetoComRelacoes = Prisma.ProjetoGetPayload<{
     documentos: true;
     historicos: {
       include: {
-        user: true;
+        user: { select: { id: true; name: true; email: true } };
       };
     };
     transicoes: true;
@@ -51,7 +51,6 @@ export type ProjetoCard = Prisma.ProjetoGetPayload<{
       select: {
         id: true;
         nome: true;
-        cpfCnpj: true;
       };
     };
     responsavel: {

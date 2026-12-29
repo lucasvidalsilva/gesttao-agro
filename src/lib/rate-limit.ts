@@ -1,65 +1,24 @@
-type RateLimitRecord = {
-  timestamps: number[];
-};
+import "server-only";
+import { prisma } from "@/lib/prisma";
 
-const cache = new Map<string, RateLimitRecord>();
+/**
+ * Conta tentativas no banco, em uma única instrução. A memória do servidor não
+ * serve: na Vercel cada instância teria o seu próprio contador.
+ */
+export async function dentroDoLimite(
+  chave: string,
+  { janelaMs, maximo }: { janelaMs: number; maximo: number }
+): Promise<boolean> {
+  const agora = new Date();
+  const expira = new Date(agora.getTime() + janelaMs);
 
-export interface RateLimitConfig {
-  intervalMs: number;
-  maxRequests: number;
-}
+  const [linha] = await prisma.$queryRaw<{ contagem: number }[]>`
+    INSERT INTO "limites_uso" ("chave", "contagem", "expiraEm")
+    VALUES (${chave}, 1, ${expira})
+    ON CONFLICT ("chave") DO UPDATE SET
+      "contagem" = CASE WHEN "limites_uso"."expiraEm" <= ${agora} THEN 1 ELSE "limites_uso"."contagem" + 1 END,
+      "expiraEm" = CASE WHEN "limites_uso"."expiraEm" <= ${agora} THEN ${expira} ELSE "limites_uso"."expiraEm" END
+    RETURNING "contagem"`;
 
-export function rateLimit(
-  key: string,
-  config: RateLimitConfig
-): { success: boolean; limit: number; remaining: number; reset: number } {
-  const now = Date.now();
-  const windowStart = now - config.intervalMs;
-
-  let record = cache.get(key);
-  if (!record) {
-    record = { timestamps: [] };
-    cache.set(key, record);
-  }
-
-  // Filtrar timestamps que estão fora da janela de tempo atual
-  record.timestamps = record.timestamps.filter((ts) => ts > windowStart);
-
-  if (record.timestamps.length >= config.maxRequests) {
-    const oldestTimestamp = record.timestamps[0];
-    const resetTime = oldestTimestamp + config.intervalMs;
-    return {
-      success: false,
-      limit: config.maxRequests,
-      remaining: 0,
-      reset: resetTime,
-    };
-  }
-
-  record.timestamps.push(now);
-  return {
-    success: true,
-    limit: config.maxRequests,
-    remaining: config.maxRequests - record.timestamps.length,
-    reset: now + config.intervalMs,
-  };
-}
-
-// Limpeza periódica (a cada 10 minutos) para evitar vazamento de memória em processos de longa duração
-if (typeof globalThis !== "undefined") {
-  const g = globalThis as any;
-  if (!g.rateLimitCleanupInterval) {
-    g.rateLimitCleanupInterval = setInterval(() => {
-      const now = Date.now();
-      for (const [key, record] of cache.entries()) {
-        // Se a última requisição foi há mais de 10 minutos, pode remover o registro
-        if (
-          record.timestamps.length === 0 ||
-          now - record.timestamps[record.timestamps.length - 1] > 10 * 60 * 1000
-        ) {
-          cache.delete(key);
-        }
-      }
-    }, 10 * 60 * 1000);
-  }
+  return linha.contagem <= maximo;
 }

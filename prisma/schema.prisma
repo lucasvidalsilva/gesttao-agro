@@ -3,69 +3,35 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider = "postgresql"
 }
 
+/// O id é o mesmo do usuário no Supabase Auth. Senha e segundo fator ficam lá.
 model User {
-  id                  String            @id @default(cuid())
+  id                  String            @id @db.Uuid
   name                String
   email               String            @unique
-  emailVerified       DateTime?
-  passwordHash        String
-  image               String?
   role                String            @default("COLABORADOR")
   active              Boolean           @default(true)
-  twoFactorSecret     String?
-  twoFactorEnabled    Boolean           @default(false)
+  /// Quando verdadeiro, só vale sessão confirmada com o segundo fator.
+  mfaAtivo            Boolean           @default(false)
   createdAt           DateTime          @default(now())
   updatedAt           DateTime          @updatedAt
-  accounts            Account[]
   documentoUploads    DocumentoUpload[]
   historicos          HistoricoEvento[]
   projetosCriados     Projeto[]         @relation("ProjetoCriador")
   projetosResponsavel Projeto[]         @relation("ProjetoResponsavel")
-  sessions            Session[]
 
   @@map("users")
 }
 
-model Account {
-  id                String  @id @default(cuid())
-  userId            String
-  type              String
-  provider          String
-  providerAccountId String
-  refresh_token     String?
-  access_token      String?
-  expires_at        Int?
-  token_type        String?
-  scope             String?
-  id_token          String?
-  session_state     String?
-  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+/// Contador de tentativas por janela de tempo, compartilhado entre instâncias do servidor.
+model LimiteUso {
+  chave     String   @id
+  contagem  Int
+  expiraEm  DateTime
 
-  @@unique([provider, providerAccountId])
-  @@map("accounts")
-}
-
-model Session {
-  id           String   @id @default(cuid())
-  sessionToken String   @unique
-  userId       String
-  expires      DateTime
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@map("sessions")
-}
-
-model VerificationToken {
-  identifier String
-  token      String   @unique
-  expires    DateTime
-
-  @@unique([identifier, token])
-  @@map("verification_tokens")
+  @@map("limites_uso")
 }
 
 model Cliente {
@@ -101,8 +67,8 @@ model Projeto {
   createdAt        DateTime             @default(now())
   updatedAt        DateTime             @updatedAt
   clienteId        String
-  responsavelId    String
-  criadorId        String
+  responsavelId    String @db.Uuid
+  criadorId        String @db.Uuid
   checklistItems   DocumentoChecklist[]
   documentos       DocumentoUpload[]    @relation("ProjetoDocumentos")
   historicos       HistoricoEvento[]
@@ -111,6 +77,9 @@ model Projeto {
   responsavel      User                 @relation("ProjetoResponsavel", fields: [responsavelId], references: [id])
   transicoes       TransicaoKanban[]
 
+  @@index([responsavelId])
+  @@index([clienteId])
+  @@index([status, posicao])
   @@map("projetos")
 }
 
@@ -133,12 +102,11 @@ model DocumentoChecklist {
 model DocumentoUpload {
   id              String              @id @default(cuid())
   nomeOriginal    String
-  nomeStorage     String
-  url             String
+  nomeStorage     String              @unique
   tamanho         Int
   tipo            String
   createdAt       DateTime            @default(now())
-  uploadPorId     String
+  uploadPorId     String @db.Uuid
   projetoId       String?
   clienteId       String?
   checklistItemId String?             @unique
@@ -149,6 +117,8 @@ model DocumentoUpload {
   projeto         Projeto?            @relation("ProjetoDocumentos", fields: [projetoId], references: [id], onDelete: Cascade)
   uploadPor       User                @relation(fields: [uploadPorId], references: [id])
 
+  @@index([projetoId])
+  @@index([clienteId])
   @@map("documento_uploads")
 }
 
@@ -184,9 +154,10 @@ model HistoricoEvento {
   dados     String?
   createdAt DateTime   @default(now())
   projetoId String?
-  userId    String
+  userId    String @db.Uuid
   projeto   Projeto?   @relation(fields: [projetoId], references: [id], onDelete: Cascade)
   user      User       @relation(fields: [userId], references: [id])
 
+  @@index([projetoId, createdAt])
   @@map("historico_eventos")
 }
