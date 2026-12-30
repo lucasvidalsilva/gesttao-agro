@@ -81,6 +81,18 @@
 - **Fuso:** Cuiabá, o mesmo do computador de Lucas. Fica em `src/utils/format.ts` e precisa ser confirmado com a consultoria.
 - **Descartado:** painel só para o admin e tabela de projetos recentes, que não dizia o que fazer.
 
+## 2026-12-29: visual aprovado e aplicado
+
+Lucas aprovou a proposta do painel (`entregas/2026-12-visual/`) e pediu para levar a todas as telas.
+
+- **Das referências:** barra lateral verde-escura, limão como único destaque, barras grossas e cartão escuro vieram do painel "Harvest". A cena larga com título e números por cima veio do "Intelligent Eco System". Clima, mapa e ilustração ficaram de fora.
+- **Limão só para agir ou chamar atenção:** botão principal, pendência, aviso e página aberta.
+- **Cores das etapas:** continuam no quadro. No gráfico do painel, só a pendência ganha cor, para o limão não perder o sentido.
+- **Claro e escuro:** cada pessoa escolhe no menu. A escolha fica no navegador, então vale por computador. Começa no claro. Descartado guardar na conta, que pediria mudança no banco.
+- **Marca:** folha cortada por sulcos de plantio, com a letra Figtree.
+- **Tela de entrada:** saíram as frases de propaganda e a menção a uma política de privacidade que não existe.
+- **Imagem da lavoura:** o certificado dentro de `public/login_bg.png` diz que ela foi criada por IA do Google. Não é foto real. Conferir os termos da ferramenta usada ou trocar por foto própria antes de publicar.
+
 ## 2026-12-29: base do visual
 
 - **Uso principal:** computador do escritório. O celular continua funcionando, sem ser o foco.
@@ -89,8 +101,6 @@
 
 ## Em aberto
 
-- **Visual:** proposta do painel em `entregas/2026-12-visual/`, a partir de duas referências que Lucas mandou em 29/12/2026 (painéis "Harvest" e "Intelligent Eco System"). Falta a aprovação dele para levar às outras telas.
-- **Foto da lavoura:** já estava no projeto, em `public/login_bg.png`. Confirmar a origem e o direito de uso antes de publicar.
 - **CPF por meio de projeto novo:** qualquer colaborador pode criar um projeto para qualquer cliente e, com isso, passar a ver o CPF e os documentos dele. A criação fica no histórico. Falta Lucas dizer se isso basta ou se o admin deve aprovar.
 - **Documento acima de 4 MB:** confirmar com a consultoria se é comum.
 - **Perfil Visualizador:** hoje só vê nome e contato dos clientes. Definir se ainda serve.

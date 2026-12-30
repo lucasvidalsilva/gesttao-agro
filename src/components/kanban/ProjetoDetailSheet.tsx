@@ -224,7 +224,7 @@ export function ProjetoDetailSheet({ projetoId, etapas, podeEnviar, onMover, onC
         role="dialog"
         aria-modal="true"
         aria-label={projeto?.nome ?? 'Projeto'}
-        className="relative w-[480px] max-w-full bg-white shadow-2xl border-l border-gray-200 flex flex-col animate-in slide-in-from-right duration-300">
+        className="relative w-[480px] max-w-full bg-surface shadow-2xl border-l border-gray-200 flex flex-col animate-in slide-in-from-right duration-300">
         {!projeto ? (
           <>
             {/* Loading Header */}
@@ -377,7 +377,7 @@ export function ProjetoDetailSheet({ projetoId, etapas, podeEnviar, onMover, onC
                 icone={<CheckCircle2 className="h-4 w-4" />}
                 defaultOpen={true}
                 badge={
-                  <span className="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-semibold text-text-tertiary">
+                  <span className="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-text-tertiary">
                     {
                       projeto.checklistItems.filter((item) => item.enviado)
                         .length
@@ -450,7 +450,7 @@ export function ProjetoDetailSheet({ projetoId, etapas, podeEnviar, onMover, onC
                 defaultOpen={false}
                 badge={
                   projeto.documentos.length > 0 ? (
-                    <span className="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-semibold text-text-tertiary">
+                    <span className="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-text-tertiary">
                       {projeto.documentos.length}
                     </span>
                   ) : undefined
@@ -506,7 +506,7 @@ export function ProjetoDetailSheet({ projetoId, etapas, podeEnviar, onMover, onC
                 defaultOpen={false}
                 badge={
                   projeto.historicos.length > 0 ? (
-                    <span className="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-semibold text-text-tertiary">
+                    <span className="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-text-tertiary">
                       {projeto.historicos.length}
                     </span>
                   ) : undefined

@@ -43,7 +43,7 @@ export function KanbanColumn({ column, onCardClick, visivelNoCelular }: KanbanCo
             className={`flex min-h-[200px] md:min-h-[500px] flex-1 flex-col gap-2.5 rounded-xl border border-dashed p-2 transition-colors duration-200 ${
               snapshot.isDraggingOver
                 ? 'border-brand-300 bg-brand-50/50'
-                : 'border-transparent bg-gray-50/50'
+                : 'border-transparent bg-coluna'
             }`}
           >
             {column.projetos.length === 0 && !snapshot.isDraggingOver && (

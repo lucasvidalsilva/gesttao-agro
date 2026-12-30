@@ -43,7 +43,7 @@ export function KanbanCard({ projeto, index, onClick }: KanbanCardProps) {
           onKeyDown={(e) => {
             if (e.key === 'Enter') onClick();
           }}
-          className={`group rounded-xl border bg-white p-4 transition-all duration-200 cursor-grab active:cursor-grabbing ${
+          className={`group rounded-xl border bg-surface p-4 transition-all duration-200 cursor-grab active:cursor-grabbing ${
             snapshot.isDragging
               ? 'shadow-lg border-brand-300 ring-2 ring-brand-100 rotate-[2deg]'
               : 'shadow-sm border-gray-100 hover:shadow-md hover:border-gray-200'
@@ -63,7 +63,7 @@ export function KanbanCard({ projeto, index, onClick }: KanbanCardProps) {
           <div className="flex items-center justify-between">
             {/* Responsible Badge */}
             <div className="flex items-center gap-1.5">
-              <div className="flex h-5 w-5 items-center justify-center rounded-full bg-brand-100 text-[9px] font-bold text-brand-700">
+              <div className="flex h-5 w-5 items-center justify-center rounded-full bg-brand-100 text-[11px] font-bold text-brand-700">
                 {getInitials(projeto.responsavel.name)}
               </div>
               <span className="text-[11px] text-text-tertiary font-medium truncate max-w-[100px]">

@@ -62,7 +62,7 @@ export function Busca() {
 
   return (
     <div className="relative min-w-0 max-w-md flex-1">
-      <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary" />
+      <Search className="absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-text-secondary" />
       <input
         type="search"
         role="combobox"
@@ -72,7 +72,7 @@ export function Busca() {
         aria-activedescendant={visivel && opcoes[ativo] ? `busca-${opcoes[ativo].id}` : undefined}
         autoComplete="off"
         maxLength={100}
-        placeholder="Buscar"
+        placeholder="Buscar projeto ou cliente"
         value={termo}
         onChange={(e) => {
           setTermo(e.target.value);
@@ -89,14 +89,14 @@ export function Busca() {
           }
           if (e.key === "Enter") ir(opcoes[ativo].href);
         }}
-        className="h-10 w-full rounded-lg border border-border bg-surface-secondary pl-10 pr-3 text-sm text-text-primary placeholder:text-text-tertiary focus:border-brand-400 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand-100"
+        className="h-10 w-full truncate rounded-full bg-surface pl-11 pr-4 text-[15px] text-text-primary shadow-sm placeholder:text-text-secondary focus:outline-none focus:ring-2 focus:ring-brand-400 lg:h-12"
       />
 
       {visivel && (
         <div
           // Mantém o foco no campo para o clique chegar antes de a lista fechar.
           onMouseDown={(e) => e.preventDefault()}
-          className="fixed inset-x-4 top-[60px] z-40 max-h-[70dvh] overflow-y-auto rounded-xl border border-border bg-surface p-2 shadow-2xl sm:absolute sm:inset-x-0 sm:top-12"
+          className="fixed inset-x-4 top-[60px] z-40 max-h-[70dvh] overflow-y-auto rounded-2xl border border-border bg-surface p-2 shadow-2xl sm:absolute sm:inset-x-0 sm:top-14"
         >
           <ul id="resultados-busca" role="listbox" aria-label="Resultados">
             {opcoes.map((o, i) => (

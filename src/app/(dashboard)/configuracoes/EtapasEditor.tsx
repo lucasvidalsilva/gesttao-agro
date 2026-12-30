@@ -9,7 +9,7 @@ import { excluirEtapa, reordenarEtapas, salvarEtapa } from "@/features/etapas/ac
 import { corDaEtapa, CORES, TIPOS_EDITAVEIS, TIPOS_ETAPA, TIPOS_FIXOS, type TipoEtapa } from "@/lib/etapas";
 
 const campo =
-  "h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20";
+  "h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100";
 const icone =
   "flex h-8 w-8 items-center justify-center rounded-lg text-text-tertiary transition-colors hover:bg-surface-tertiary hover:text-text-primary disabled:opacity-30";
 
@@ -54,7 +54,7 @@ export function EtapasEditor({ etapas }: { etapas: Etapa[] }) {
   }
 
   return (
-    <section className="rounded-2xl border border-border bg-surface shadow-sm" aria-busy={ocupado}>
+    <section className="rounded-2xl bg-surface shadow-sm" aria-busy={ocupado}>
       <div className="flex items-center justify-between gap-4 border-b border-border p-4 sm:p-6">
         <div>
           <h2 className="text-lg font-bold text-text-primary">Etapas do projeto</h2>
@@ -63,7 +63,7 @@ export function EtapasEditor({ etapas }: { etapas: Etapa[] }) {
         <button
           onClick={() => setEditando("nova")}
           disabled={ocupado || editando === "nova"}
-          className="flex shrink-0 items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+          className="flex shrink-0 items-center gap-2 rounded-full bg-acao px-4 py-2.5 text-sm font-semibold text-acao-texto hover:bg-acao-forte disabled:opacity-50"
         >
           <Plus className="h-4 w-4" />
           Nova etapa
@@ -176,7 +176,7 @@ function Formulario({
         <button type="button" onClick={onCancelar} disabled={ocupado} className="h-10 rounded-lg border border-border px-3 text-sm font-medium text-text-secondary hover:bg-surface-secondary">
           Cancelar
         </button>
-        <button disabled={ocupado} className="flex h-10 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
+        <button disabled={ocupado} className="flex h-10 items-center gap-2 rounded-full bg-acao px-4 text-sm font-semibold text-acao-texto hover:bg-acao-forte disabled:opacity-50">
           {ocupado && <Loader2 className="h-4 w-4 animate-spin" />}
           Salvar
         </button>

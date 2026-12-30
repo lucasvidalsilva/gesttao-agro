@@ -91,7 +91,7 @@ export default function Timeline({
 
               {/* Content */}
               <div className="flex-1 pb-4">
-                <div className="bg-white rounded-xl border border-gray-100 p-4 shadow-sm hover:shadow-md transition-shadow">
+                <div className="bg-surface rounded-xl border border-gray-100 p-4 shadow-sm hover:shadow-md transition-shadow">
                   <p className="text-sm text-gray-900">{evento.descricao}</p>
                   <div className="flex items-center gap-3 mt-2">
                     <span className="text-xs text-gray-500">

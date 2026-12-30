@@ -82,9 +82,9 @@ export function ConfiguracoesClient({
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 lg:p-6">
+    <div className="max-w-5xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-text-primary">Configurações Gerais</h1>
+        <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-text-primary">Configurações Gerais</h1>
         <p className="text-sm text-text-tertiary">
           Gerencie os parâmetros globais do sistema.
         </p>
@@ -95,7 +95,7 @@ export function ConfiguracoesClient({
       <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
         {/* Formulário de Criação */}
         <div className="md:col-span-1">
-          <div className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
+          <div className="rounded-2xl bg-surface p-6 shadow-sm">
             <div className="mb-4 flex items-center gap-3 border-b border-border pb-4">
               <FileText className="h-5 w-5 text-brand-600" />
               <h2 className="text-lg font-bold text-text-primary">Novo Documento</h2>
@@ -108,7 +108,7 @@ export function ConfiguracoesClient({
                   name="nome"
                   required
                   placeholder="Ex: RG/CPF"
-                  className="w-full rounded-xl border border-border bg-surface px-4 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                  className="w-full rounded-xl border border-border bg-surface px-4 py-2 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
                 />
               </div>
 
@@ -117,7 +117,7 @@ export function ConfiguracoesClient({
                 <input
                   name="descricao"
                   placeholder="Ex: Frente e verso"
-                  className="w-full rounded-xl border border-border bg-surface px-4 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                  className="w-full rounded-xl border border-border bg-surface px-4 py-2 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
                 />
               </div>
 
@@ -140,7 +140,7 @@ export function ConfiguracoesClient({
               <button
                 type="submit"
                 disabled={loading}
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow hover:bg-brand-700 transition-colors disabled:opacity-50"
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-acao px-4 py-2.5 text-sm font-semibold text-acao-texto hover:bg-acao-forte transition-colors disabled:opacity-50"
               >
                 {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
                 Adicionar Parâmetro
@@ -151,7 +151,7 @@ export function ConfiguracoesClient({
 
         {/* Lista de Documentos */}
         <div className="md:col-span-2">
-          <div className="rounded-2xl border border-border bg-surface shadow-sm overflow-hidden">
+          <div className="rounded-2xl bg-surface shadow-sm overflow-hidden">
             <div className="flex items-center justify-between border-b border-border p-6 bg-surface-secondary/50">
               <div>
                 <h2 className="text-lg font-bold text-text-primary">Parâmetros de Documentação</h2>
@@ -171,16 +171,16 @@ export function ConfiguracoesClient({
                       <div className="flex items-center gap-2">
                         <span className="font-semibold text-text-primary text-sm">{tipo.nome}</span>
                         {tipo.obrigatorio ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-medium text-red-700 border border-red-200">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700 border border-red-200">
                             <ShieldAlert className="h-3 w-3" /> Obrigatório
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-700 border border-slate-200">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-gray-50 px-2 py-0.5 text-[11px] font-medium text-gray-700 border border-gray-200">
                             Opcional
                           </span>
                         )}
                         {!tipo.ativo && (
-                          <span className="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-500">
+                          <span className="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-500">
                             Inativo
                           </span>
                         )}

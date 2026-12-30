@@ -10,7 +10,7 @@ import { impedimento } from '@/lib/etapas';
 type Projeto = NonNullable<Awaited<ReturnType<typeof buscarProjetoDetalhe>>>;
 
 const campo =
-  'h-10 min-w-0 flex-1 rounded-lg border border-gray-200 bg-white px-3 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100';
+  'h-10 min-w-0 flex-1 rounded-lg border border-gray-200 bg-surface px-3 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100';
 
 /** Rodapé do projeto aberto: mudar de etapa e, para o admin, desfazer a última mudança. */
 export function AcoesDoProjeto({
@@ -62,7 +62,7 @@ export function AcoesDoProjeto({
             type="button"
             disabled={!destino}
             onClick={() => onMover(destino)}
-            className="h-10 rounded-lg bg-brand-600 px-5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
+            className="h-10 rounded-full bg-acao px-5 text-sm font-medium text-acao-texto hover:bg-acao-forte disabled:opacity-50"
           >
             Mover
           </button>
@@ -111,7 +111,7 @@ export function AcoesDoProjeto({
               type="button"
               disabled={salvando || (!!desfazer.assumir && !assume)}
               onClick={confirmar}
-              className="flex h-10 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
+              className="flex h-10 items-center gap-2 rounded-full bg-acao px-4 text-sm font-medium text-acao-texto hover:bg-acao-forte disabled:opacity-50"
             >
               {salvando && <Loader2 className="h-4 w-4 animate-spin" />}
               Desfazer

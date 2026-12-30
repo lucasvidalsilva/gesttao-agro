@@ -231,7 +231,7 @@ export function KanbanBoard({
       {/* Header */}
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-text-primary">Projetos</h1>
+          <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-text-primary">Projetos</h1>
           <p className="mt-1 text-sm text-text-tertiary">
             Gerencie o fluxo dos seus projetos de crédito rural
           </p>
@@ -260,7 +260,7 @@ export function KanbanBoard({
           <button
             type="button"
             onClick={() => setShowCriarModal(true)}
-            className="flex h-10 items-center gap-2 rounded-xl bg-brand-600 px-5 text-sm font-medium text-white shadow-sm transition-all duration-200 hover:bg-brand-700 hover:shadow-md active:scale-[0.98]"
+            className="flex h-10 items-center gap-2 rounded-full bg-acao px-5 text-sm font-medium text-acao-texto transition-all duration-200 hover:bg-acao-forte active:scale-[0.98]"
           >
             <Plus className="h-4 w-4" />
             Novo Projeto
@@ -390,7 +390,7 @@ function TransicaoModalWrapper({
         aria-hidden="true"
       />
       <div className="relative z-10 w-full max-w-lg mx-4 animate-in fade-in zoom-in-95 duration-200">
-        <div className="janela rounded-2xl border border-white/20 bg-white/95 backdrop-blur-xl shadow-2xl">
+        <div className="janela rounded-2xl bg-surface shadow-2xl">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
             <div className="flex items-center gap-3">
@@ -434,7 +434,7 @@ function TransicaoModalWrapper({
                     placeholder={field.placeholder}
                     required={field.required}
                     rows={3}
-                    className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-text-primary placeholder:text-text-tertiary transition-all duration-200 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100 resize-none"
+                    className="w-full rounded-lg border border-gray-200 bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-tertiary transition-all duration-200 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100 resize-none"
                     disabled={loading}
                   />
                 ) : field.type === 'select' ? (
@@ -443,7 +443,7 @@ function TransicaoModalWrapper({
                     name={field.name}
                     required={field.required}
                     defaultValue=""
-                    className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm text-text-primary focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
+                    className="h-10 w-full rounded-lg border border-gray-200 bg-surface px-3 text-sm text-text-primary focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
                     disabled={loading}
                   >
                     <option value="" disabled>{field.placeholder}</option>
@@ -460,7 +460,7 @@ function TransicaoModalWrapper({
                     min="0"
                     placeholder={field.placeholder}
                     required={field.required}
-                    className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm text-text-primary placeholder:text-text-tertiary transition-all duration-200 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
+                    className="h-10 w-full rounded-lg border border-gray-200 bg-surface px-3 text-sm text-text-primary placeholder:text-text-tertiary transition-all duration-200 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
                     disabled={loading}
                   />
                 ) : field.type === 'checkbox' ? (
@@ -485,7 +485,7 @@ function TransicaoModalWrapper({
                     name={field.name}
                     placeholder={field.placeholder}
                     required={field.required}
-                    className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm text-text-primary placeholder:text-text-tertiary transition-all duration-200 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
+                    className="h-10 w-full rounded-lg border border-gray-200 bg-surface px-3 text-sm text-text-primary placeholder:text-text-tertiary transition-all duration-200 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
                     disabled={loading}
                   />
                 )}
@@ -498,14 +498,14 @@ function TransicaoModalWrapper({
                 type="button"
                 onClick={onClose}
                 disabled={loading}
-                className="h-10 rounded-lg border border-gray-200 bg-white px-5 text-sm font-medium text-text-secondary transition-all duration-200 hover:bg-gray-50 disabled:opacity-50"
+                className="h-10 rounded-lg border border-gray-200 bg-surface px-5 text-sm font-medium text-text-secondary transition-all duration-200 hover:bg-gray-50 disabled:opacity-50"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={loading}
-                className="flex h-10 items-center gap-2 rounded-lg bg-brand-600 px-5 text-sm font-medium text-white shadow-sm transition-all duration-200 hover:bg-brand-700 disabled:opacity-50"
+                className="flex h-10 items-center gap-2 rounded-full bg-acao px-5 text-sm font-medium text-acao-texto transition-all duration-200 hover:bg-acao-forte disabled:opacity-50"
               >
                 {loading ? (
                   <>

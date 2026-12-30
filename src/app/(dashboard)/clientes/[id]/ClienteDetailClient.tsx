@@ -205,7 +205,7 @@ export default function ClienteDetailClient({ cliente, tiposDocumentos }: Client
       </div>
 
       {/* Info Grid */}
-      <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-6">
+      <div className="rounded-2xl bg-surface p-4 shadow-sm sm:p-6">
         <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-text-tertiary">
           Informações do Cliente
         </h2>
@@ -240,7 +240,7 @@ export default function ClienteDetailClient({ cliente, tiposDocumentos }: Client
       </div>
 
       {/* Projetos */}
-      <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-6">
+      <div className="rounded-2xl bg-surface p-4 shadow-sm sm:p-6">
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <FolderKanban className="h-5 w-5 text-brand-600" />
@@ -299,7 +299,7 @@ export default function ClienteDetailClient({ cliente, tiposDocumentos }: Client
       </div>
 
       {/* Documentos */}
-      <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-6">
+      <div className="rounded-2xl bg-surface p-4 shadow-sm sm:p-6">
         <div className="mb-4 flex items-center gap-2">
           <FileText className="h-5 w-5 text-brand-600" />
           <h2 className="text-base font-semibold text-text-primary">Documentos</h2>
@@ -320,16 +320,16 @@ export default function ClienteDetailClient({ cliente, tiposDocumentos }: Client
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-semibold text-text-primary">{tipo.nome}</span>
                       {tipo.obrigatorio && (
-                        <span className="inline-flex items-center rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-medium text-red-700 border border-red-200">
+                        <span className="inline-flex items-center rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700 border border-red-200">
                           Obrigatório
                         </span>
                       )}
                       {docEnviado ? (
-                        <span className="inline-flex items-center rounded-full bg-green-50 px-2 py-0.5 text-[10px] font-medium text-green-700 border border-green-200">
+                        <span className="inline-flex items-center rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-medium text-green-700 border border-green-200">
                           Enviado
                         </span>
                       ) : (
-                        <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 border border-amber-200">
+                        <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 border border-amber-200">
                           Pendente
                         </span>
                       )}
@@ -364,7 +364,7 @@ export default function ClienteDetailClient({ cliente, tiposDocumentos }: Client
                           onChange={(e) => handleFileUpload(e.target.files, tipo.id)}
                           title="Fazer Upload"
                         />
-                        <button className="flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white shadow hover:bg-brand-700 transition-colors">
+                        <button className="flex items-center gap-1.5 rounded-full bg-acao px-3 py-1.5 text-xs font-semibold text-acao-texto hover:bg-acao-forte transition-colors">
                           <Upload className="h-3.5 w-3.5" />
                           Enviar
                         </button>

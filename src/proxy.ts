@@ -32,5 +32,5 @@ export default async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|.*\\.(?:ico|png|svg|webp)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|.*\\.(?:ico|jpg|png|svg|webp)$).*)"],
 };

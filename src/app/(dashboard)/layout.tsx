@@ -1,7 +1,8 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { Moldura } from "@/components/layout/Moldura";
-import { Toaster } from "sonner";
+import { COOKIE_TEMA, lerTema } from "@/lib/tema";
 
 export default async function DashboardLayout({
   children,
@@ -17,21 +18,11 @@ export default async function DashboardLayout({
   const userName = session.user.name;
   const userRole = session.user.role;
 
-  return (
-    <div className="min-h-screen bg-surface-secondary">
-      <Moldura userName={userName} userRole={userRole}>{children}</Moldura>
+  const tema = lerTema((await cookies()).get(COOKIE_TEMA)?.value);
 
-      <Toaster
-        position="top-right"
-        toastOptions={{
-          style: {
-            fontFamily: "'Inter', sans-serif",
-          },
-          className: "border border-border",
-        }}
-        richColors
-        closeButton
-      />
-    </div>
+  return (
+    <Moldura userName={userName} userRole={userRole} temaInicial={tema}>
+      {children}
+    </Moldura>
   );
 }

@@ -75,7 +75,7 @@ export default function UsuariosClient({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Usuários</h1>
+          <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-gray-900">Usuários</h1>
           <p className="text-gray-500 mt-1">
             {usuarios.length}{" "}
             {usuarios.length === 1 ? "usuário cadastrado" : "usuários cadastrados"}
@@ -83,7 +83,7 @@ export default function UsuariosClient({
         </div>
         <button
           onClick={() => setShowCreateModal(true)}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-green-600 to-emerald-600 text-white font-medium shadow-lg shadow-green-200 hover:shadow-xl hover:from-green-700 hover:to-emerald-700 transition-all active:scale-[0.98]"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-acao text-acao-texto font-medium hover:bg-acao-forte transition-all active:scale-[0.98]"
         >
           <UserPlus className="w-4 h-4" />
           Novo Usuário
@@ -91,7 +91,7 @@ export default function UsuariosClient({
       </div>
 
       {/* Users Table */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="bg-surface rounded-2xl shadow-sm overflow-hidden">
         <table className="w-full">
           <thead>
             <tr className="border-b border-gray-100 bg-gray-50/50">
@@ -124,10 +124,10 @@ export default function UsuariosClient({
                 <td className="px-4 py-4 sm:px-6">
                   <div className="flex items-center gap-3">
                     <div
-                      className={`w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-white text-sm font-medium ${
+                      className={`w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-sm font-medium ${
                         user.active
-                          ? "bg-gradient-to-br from-green-400 to-emerald-500"
-                          : "bg-gray-300"
+                          ? "bg-avatar text-avatar-texto"
+                          : "bg-gray-200 text-gray-500"
                       }`}
                     >
                       {user.name.charAt(0).toUpperCase()}
@@ -269,7 +269,7 @@ function CreateUserModal({ onClose }: { onClose: () => void }) {
         className="absolute inset-0 bg-black/20 backdrop-blur-sm"
         onClick={onClose}
       />
-      <div className="relative bg-white rounded-2xl shadow-2xl border border-gray-100 janela w-full max-w-md mx-4 animate-scale-in">
+      <div className="relative bg-surface rounded-2xl shadow-2xl border border-gray-100 janela w-full max-w-md mx-4 animate-scale-in">
         <div className="flex items-center justify-between p-6 border-b border-gray-100">
           <h2 className="text-lg font-semibold text-gray-900">Novo Usuário</h2>
           <button
@@ -289,7 +289,7 @@ function CreateUserModal({ onClose }: { onClose: () => void }) {
               name="name"
               type="text"
               required
-              className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 text-gray-900 focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 transition-all"
+              className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-400 transition-all"
               placeholder="Nome do colaborador"
             />
           </div>
@@ -302,7 +302,7 @@ function CreateUserModal({ onClose }: { onClose: () => void }) {
               name="email"
               type="email"
               required
-              className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 text-gray-900 focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 transition-all"
+              className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-400 transition-all"
               placeholder="email@empresa.com"
             />
           </div>
@@ -316,7 +316,7 @@ function CreateUserModal({ onClose }: { onClose: () => void }) {
               type="password"
               required
               minLength={SENHA_MINIMA}
-              className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 text-gray-900 focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 transition-all"
+              className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-400 transition-all"
               placeholder={`Mínimo ${SENHA_MINIMA} caracteres`}
             />
           </div>
@@ -328,7 +328,7 @@ function CreateUserModal({ onClose }: { onClose: () => void }) {
             <select
               name="role"
               required
-              className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 text-gray-900 focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 transition-all"
+              className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-400 transition-all"
             >
               <option value="COLABORADOR">Colaborador</option>
               <option value="ADMIN">Administrador</option>
@@ -353,7 +353,7 @@ function CreateUserModal({ onClose }: { onClose: () => void }) {
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-green-600 to-emerald-600 text-white font-medium hover:from-green-700 hover:to-emerald-700 transition-all disabled:opacity-50"
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-acao text-acao-texto font-medium hover:bg-acao-forte transition-all disabled:opacity-50"
             >
               {loading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -402,7 +402,7 @@ function ResetPasswordModal({
         className="absolute inset-0 bg-black/20 backdrop-blur-sm"
         onClick={onClose}
       />
-      <div className="relative bg-white rounded-2xl shadow-2xl border border-gray-100 janela w-full max-w-sm mx-4 animate-scale-in">
+      <div className="relative bg-surface rounded-2xl shadow-2xl border border-gray-100 janela w-full max-w-sm mx-4 animate-scale-in">
         <div className="flex items-center justify-between p-6 border-b border-gray-100">
           <h2 className="text-lg font-semibold text-gray-900">Resetar Senha</h2>
           <button
@@ -423,7 +423,7 @@ function ResetPasswordModal({
               type="password"
               required
               minLength={SENHA_MINIMA}
-              className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 text-gray-900 focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 transition-all"
+              className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50/50 text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-400 transition-all"
               placeholder={`Mínimo ${SENHA_MINIMA} caracteres`}
             />
           </div>
@@ -445,7 +445,7 @@ function ResetPasswordModal({
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-green-600 to-emerald-600 text-white font-medium hover:from-green-700 hover:to-emerald-700 transition-all disabled:opacity-50"
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-acao text-acao-texto font-medium hover:bg-acao-forte transition-all disabled:opacity-50"
             >
               {loading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

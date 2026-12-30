@@ -116,7 +116,7 @@ export default function ClienteFormModal({
       />
 
       {/* Modal */}
-      <div className="janela relative w-full max-w-lg rounded-2xl border border-border bg-surface p-6 shadow-2xl animate-scale-in">
+      <div className="janela relative w-full max-w-lg rounded-2xl bg-surface p-6 shadow-2xl animate-scale-in">
         {/* Header */}
         <div className="mb-6 flex items-center justify-between">
           <h2 className="text-lg font-bold text-text-primary">
@@ -250,7 +250,7 @@ export default function ClienteFormModal({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-brand-700 hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]"
+              className="inline-flex items-center gap-2 rounded-full bg-acao px-5 py-2.5 text-sm font-semibold text-acao-texto transition-all duration-200 hover:bg-acao-forte disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]"
             >
               {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
               {isSubmitting

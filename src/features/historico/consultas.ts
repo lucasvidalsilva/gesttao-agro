@@ -34,7 +34,7 @@ export async function buscarPainel() {
     }),
     prisma.etapa.findMany({
       orderBy: { ordem: "asc" },
-      select: { id: true, nome: true, cor: true, _count: { select: { projetos: { where: visiveis } } } },
+      select: { id: true, nome: true, tipo: true, _count: { select: { projetos: { where: visiveis } } } },
     }),
     // dataPagamento é dia de calendário, gravado como meia-noite UTC.
     prisma.projeto.aggregate({

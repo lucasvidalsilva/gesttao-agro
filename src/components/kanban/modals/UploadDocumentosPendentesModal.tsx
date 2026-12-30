@@ -87,7 +87,7 @@ export function UploadDocumentosPendentesModal({
 
       {/* Modal */}
       <div className="relative z-10 w-full max-w-lg mx-4 animate-in fade-in zoom-in-95 duration-200">
-        <div className="rounded-2xl border border-border bg-surface shadow-2xl overflow-hidden">
+        <div className="rounded-2xl bg-surface shadow-2xl overflow-hidden">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-border bg-amber-50 px-6 py-4">
             <div className="flex items-center gap-3">
@@ -130,7 +130,7 @@ export function UploadDocumentosPendentesModal({
                             {doc.nome}
                           </p>
                           {isDone && (
-                            <span className="text-[10px] font-bold text-green-600 uppercase tracking-wider">Enviado</span>
+                            <span className="text-[11px] font-bold text-green-600 uppercase tracking-wider">Enviado</span>
                           )}
                         </div>
                         {doc.descricao && (
@@ -155,7 +155,7 @@ export function UploadDocumentosPendentesModal({
                           />
                           <button
                             disabled={isUploading}
-                            className="flex h-9 items-center gap-2 rounded-lg bg-brand-600 px-4 text-xs font-semibold text-white shadow-sm hover:bg-brand-700 transition-colors disabled:opacity-50"
+                            className="flex h-9 items-center gap-2 rounded-full bg-acao px-4 text-xs font-semibold text-acao-texto hover:bg-acao-forte transition-colors disabled:opacity-50"
                           >
                             {isUploading ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />

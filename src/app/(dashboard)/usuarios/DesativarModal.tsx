@@ -8,7 +8,7 @@ import { buscarCarteira, desativarUsuario } from "@/features/usuarios/actions";
 type Carteira = NonNullable<Awaited<ReturnType<typeof buscarCarteira>>>;
 
 const campo =
-  "h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 disabled:opacity-50";
+  "h-10 w-full rounded-lg border border-gray-200 bg-surface px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-400 disabled:opacity-50";
 
 export default function DesativarModal({
   usuario,
@@ -88,7 +88,7 @@ export default function DesativarModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="desativar-titulo"
-        className="relative flex max-h-full w-full max-w-2xl flex-col rounded-2xl border border-gray-100 bg-white shadow-2xl animate-scale-in"
+        className="relative flex max-h-full w-full max-w-2xl flex-col rounded-2xl bg-surface shadow-2xl animate-scale-in"
       >
         <div className="flex items-start justify-between gap-4 border-b border-gray-100 p-6">
           <div>
@@ -200,7 +200,7 @@ export default function DesativarModal({
             <button
               onClick={confirmar}
               disabled={!carteira || faltam > 0 || salvando}
-              className="flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+              className="flex items-center gap-2 rounded-full bg-perigo px-4 py-2.5 text-sm font-medium text-white hover:bg-perigo-forte disabled:opacity-50"
             >
               {salvando && <Loader2 className="h-4 w-4 animate-spin" />}
               {projetos.length > 0 ? "Passar projetos e desativar" : "Desativar"}

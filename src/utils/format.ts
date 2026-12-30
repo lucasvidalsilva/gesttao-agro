@@ -141,3 +141,12 @@ export function diaLocal(date: Date): string {
 export function formatMomento(date: Date): string {
   return new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, dateStyle: "short", timeStyle: "short" }).format(date);
 }
+
+/** Exemplo: terça-feira, 29 de dezembro. */
+export function formatDiaPorExtenso(date: Date): string {
+  return new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, weekday: "long", day: "numeric", month: "long" }).format(date);
+}
+
+export function formatMesAtual(): string {
+  return new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, month: "long" }).format(new Date());
+}

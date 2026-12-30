@@ -39,15 +39,6 @@ function getRoleLabel(role: string): string {
   return labels[role] ?? role;
 }
 
-function getRoleBadgeClasses(role: string): string {
-  const classes: Record<string, string> = {
-    ADMIN: "bg-brand-100 text-brand-700",
-    COLABORADOR: "bg-blue-100 text-blue-700",
-    VISUALIZADOR: "bg-amber-100 text-amber-700",
-  };
-  return classes[role] ?? "bg-gray-100 text-gray-700";
-}
-
 export function Header({ userName, userRole, menuAberto, onAbrirMenu }: HeaderProps) {
   const [showNotifications, setShowNotifications] = useState(false);
   const [notifications, setNotifications] = useState<NotificacaoDados | null>(null);
@@ -78,26 +69,22 @@ export function Header({ userName, userRole, menuAberto, onAbrirMenu }: HeaderPr
   const usuario = (
     <>
       {/* Avatar */}
-      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-700">
+      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-avatar text-sm font-semibold text-avatar-texto lg:h-[46px] lg:w-[46px]">
         {getInitials(userName)}
       </div>
 
       {/* Name & Role */}
       <div className="hidden flex-col items-start md:flex">
-        <span className="text-sm font-medium text-text-primary">
+        <span className="text-[15px] font-semibold leading-tight text-text-primary">
           {userName}
         </span>
-        <span
-          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${getRoleBadgeClasses(userRole)}`}
-        >
-          {getRoleLabel(userRole)}
-        </span>
+        <span className="text-[13px] leading-tight text-text-secondary">{getRoleLabel(userRole)}</span>
       </div>
     </>
   );
 
   return (
-    <header className="fixed inset-x-0 top-0 z-20 flex h-16 items-center justify-between gap-2 border-b border-border bg-surface px-4 sm:gap-4 sm:px-6 lg:left-[260px]">
+    <header className="fixed inset-x-0 top-0 z-20 flex h-16 items-center justify-between gap-2 bg-fundo px-4 sm:gap-4 sm:px-6 lg:left-[232px] lg:h-[84px] lg:px-7">
       <button
         type="button"
         onClick={onAbrirMenu}
@@ -120,14 +107,13 @@ export function Header({ userName, userRole, menuAberto, onAbrirMenu }: HeaderPr
               setShowNotifications(!showNotifications);
               if (showNotifications) setHasUnread(false);
             }}
-            className="relative flex h-10 w-10 items-center justify-center rounded-lg text-text-secondary transition-all duration-200 hover:bg-surface-tertiary hover:text-text-primary"
-            aria-label="Notificações"
+            className="relative flex h-10 w-10 items-center justify-center rounded-full bg-surface text-text-primary shadow-sm hover:bg-surface-tertiary lg:h-12 lg:w-12"
+            aria-label={totalAlerts > 0 ? `Notificações, ${totalAlerts} para ver` : "Notificações"}
           >
             <Bell className="h-5 w-5" />
             {hasUnread && (
-              <span className="absolute right-2.5 top-2.5 flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500"></span>
+              <span aria-hidden="true" className="absolute -right-1 -top-1 h-[21px] min-w-[21px] rounded-full bg-acao px-1.5 text-center text-xs font-bold leading-[21px] text-acao-texto">
+                {totalAlerts}
               </span>
             )}
           </button>
@@ -141,13 +127,13 @@ export function Header({ userName, userRole, menuAberto, onAbrirMenu }: HeaderPr
               />
               
               {/* Dropdown Card */}
-              <div className="fixed inset-x-4 top-[60px] z-40 sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96 rounded-2xl border border-border bg-surface shadow-2xl p-4 animate-in fade-in slide-in-from-top-2 duration-200">
+              <div className="fixed inset-x-4 top-[60px] z-40 sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96 rounded-2xl bg-surface shadow-2xl p-4 animate-in fade-in slide-in-from-top-2 duration-200">
                 <div className="flex items-center justify-between border-b border-border pb-3 mb-3">
                   <h3 className="font-semibold text-text-primary flex items-center gap-2">
                     <Bell className="w-4 h-4 text-brand-600" />
                     Notificações
                     {totalAlerts > 0 && (
-                      <span className="bg-red-100 text-red-700 text-xs font-bold px-2 py-0.5 rounded-full">
+                      <span className="bg-acao text-acao-texto text-xs font-bold px-2 py-0.5 rounded-full">
                         {totalAlerts}
                       </span>
                     )}
@@ -167,9 +153,9 @@ export function Header({ userName, userRole, menuAberto, onAbrirMenu }: HeaderPr
                     {/* 1. Aniversariantes */}
                     {notifications?.aniversariantes && notifications.aniversariantes.length > 0 && (
                       <div className="space-y-2">
-                        <h4 className="text-xs font-bold tracking-wider text-text-tertiary uppercase flex items-center gap-1.5">
+                        <h4 className="text-[13px] font-semibold text-text-secondary flex items-center gap-1.5">
                           <Cake className="w-3.5 h-3.5 text-brand-500" />
-                          Aniversariantes do Dia 🍰
+                          Aniversariantes do dia
                         </h4>
                         <div className="space-y-1.5">
                           {notifications.aniversariantes.map((cliente) => {
@@ -195,7 +181,7 @@ export function Header({ userName, userRole, menuAberto, onAbrirMenu }: HeaderPr
                                     href={waUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="flex h-8 items-center gap-1.5 rounded-lg bg-green-500 px-3 text-xs font-medium text-white transition-all hover:bg-green-600 active:scale-95 shrink-0"
+                                    className="flex h-8 items-center gap-1.5 rounded-full bg-acao px-3 text-xs font-medium text-acao-texto transition-all hover:bg-acao-forte active:scale-95 shrink-0"
                                   >
                                     <MessageSquare className="w-3.5 h-3.5" />
                                     Felicitar
@@ -211,9 +197,9 @@ export function Header({ userName, userRole, menuAberto, onAbrirMenu }: HeaderPr
                     {/* 2. Pendências */}
                     {notifications?.pendencias && notifications.pendencias.length > 0 && (
                       <div className="space-y-2">
-                        <h4 className="text-xs font-bold tracking-wider text-text-tertiary uppercase flex items-center gap-1.5">
+                        <h4 className="text-[13px] font-semibold text-text-secondary flex items-center gap-1.5">
                           <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
-                          Pendências Ativas ⚠️
+                          Pendências
                         </h4>
                         <div className="space-y-1.5">
                           {notifications.pendencias.map((projeto) => (
@@ -243,9 +229,9 @@ export function Header({ userName, userRole, menuAberto, onAbrirMenu }: HeaderPr
                     {/* 3. Eventos Recentes */}
                     {notifications?.recentes && notifications.recentes.length > 0 && (
                       <div className="space-y-2">
-                        <h4 className="text-xs font-bold tracking-wider text-text-tertiary uppercase flex items-center gap-1.5">
+                        <h4 className="text-[13px] font-semibold text-text-secondary flex items-center gap-1.5">
                           <Clock className="w-3.5 h-3.5 text-blue-500" />
-                          Atualizações Recentes
+                          Últimas mudanças
                         </h4>
                         <div className="space-y-2 pl-1.5 border-l-2 border-border">
                           {notifications.recentes.map((evento) => (
@@ -254,11 +240,11 @@ export function Header({ userName, userRole, menuAberto, onAbrirMenu }: HeaderPr
                                 {evento.descricao}
                               </p>
                               {evento.projetoName && (
-                                <p className="text-[10px] text-brand-600 font-semibold">
+                                <p className="text-[11px] text-brand-600 font-semibold">
                                   Projeto: {evento.projetoName}
                                 </p>
                               )}
-                              <p className="text-[9px] text-text-tertiary">
+                              <p className="text-[11px] text-text-tertiary">
                                 {new Date(evento.createdAt).toLocaleTimeString("pt-BR", {
                                   hour: "2-digit",
                                   minute: "2-digit",
@@ -285,9 +271,6 @@ export function Header({ userName, userRole, menuAberto, onAbrirMenu }: HeaderPr
             </>
           )}
         </div>
-
-        {/* Divider */}
-        <div className="hidden h-8 w-px bg-border sm:block" />
 
         {/* User Info */}
         {userRole === "ADMIN" ? (

@@ -149,7 +149,7 @@ export function CriarProjetoModal({
 
       {/* Modal */}
       <div className="relative z-10 w-full max-w-lg mx-4 animate-in fade-in zoom-in-95 duration-200">
-        <div className="janela rounded-2xl border border-white/20 bg-white/95 backdrop-blur-xl shadow-2xl">
+        <div className="janela rounded-2xl bg-surface shadow-2xl">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
             <div className="flex items-center gap-3">
@@ -191,7 +191,7 @@ export function CriarProjetoModal({
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
                 placeholder="Ex: Financiamento Rural - Fazenda São João"
-                className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm text-text-primary placeholder:text-text-tertiary transition-all duration-200 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
+                className="h-10 w-full rounded-lg border border-gray-200 bg-surface px-3 text-sm text-text-primary placeholder:text-text-tertiary transition-all duration-200 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
                 disabled={loading}
               />
             </div>
@@ -216,7 +216,7 @@ export function CriarProjetoModal({
                   className={`h-10 w-full rounded-lg border px-3 text-sm text-text-primary placeholder:text-text-tertiary transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-brand-100 ${
                     clienteSelecionado
                       ? 'border-brand-300 bg-brand-50'
-                      : 'border-gray-200 bg-white focus:border-brand-400'
+                      : 'border-gray-200 bg-surface focus:border-brand-400'
                   }`}
                   disabled={loading}
                   autoComplete="off"
@@ -240,7 +240,7 @@ export function CriarProjetoModal({
 
               {/* Dropdown */}
               {showDropdown && !clienteSelecionado && (
-                <div className="absolute z-20 mt-1 max-h-40 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
+                <div className="absolute z-20 mt-1 max-h-40 w-full overflow-y-auto rounded-lg border border-gray-200 bg-surface shadow-lg">
                   {clientesFiltrados.length === 0 ? (
                     <div className="px-4 py-3 text-sm text-text-tertiary">
                       Nenhum cliente encontrado
@@ -283,7 +283,7 @@ export function CriarProjetoModal({
                   type="date"
                   value={dataInicio}
                   onChange={(e) => setDataInicio(e.target.value)}
-                  className="h-10 w-full rounded-lg border border-gray-200 bg-white pl-10 pr-3 text-sm text-text-primary transition-all duration-200 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
+                  className="h-10 w-full rounded-lg border border-gray-200 bg-surface pl-10 pr-3 text-sm text-text-primary transition-all duration-200 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
                   disabled={loading}
                 />
               </div>
@@ -302,14 +302,14 @@ export function CriarProjetoModal({
                 type="button"
                 onClick={onClose}
                 disabled={loading}
-                className="h-10 rounded-lg border border-gray-200 bg-white px-5 text-sm font-medium text-text-secondary transition-all duration-200 hover:bg-gray-50 disabled:opacity-50"
+                className="h-10 rounded-lg border border-gray-200 bg-surface px-5 text-sm font-medium text-text-secondary transition-all duration-200 hover:bg-gray-50 disabled:opacity-50"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={loading}
-                className="flex h-10 items-center gap-2 rounded-lg bg-brand-600 px-5 text-sm font-medium text-white shadow-sm transition-all duration-200 hover:bg-brand-700 disabled:opacity-50"
+                className="flex h-10 items-center gap-2 rounded-full bg-acao px-5 text-sm font-medium text-acao-texto transition-all duration-200 hover:bg-acao-forte disabled:opacity-50"
               >
                 {loading ? (
                   <>

@@ -1,74 +1,238 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
-/* ============================================
-   THEME — Tailwind CSS v4 custom theme
-   ============================================ */
+/* Tema claro. O escuro troca os mesmos nomes logo abaixo. */
+@theme {
+  --color-brand-50: #eff6f0;
+  --color-brand-100: #dcebdf;
+  --color-brand-200: #bdd8c4;
+  --color-brand-300: #8db79b;
+  --color-brand-400: #5f9270;
+  --color-brand-500: #3f7d57;
+  --color-brand-600: #2f6b45;
+  --color-brand-700: #1f5236;
+  --color-brand-800: #173f2a;
+  --color-brand-900: #143224;
+
+  --color-gray-50: #f4f8f5;
+  --color-gray-100: #eaf0ec;
+  --color-gray-200: #dbe5de;
+  --color-gray-300: #c3d0c7;
+  --color-gray-400: #586b60;
+  --color-gray-500: #52655a;
+  --color-gray-600: #42554a;
+  --color-gray-700: #304238;
+  --color-gray-800: #1d3025;
+  --color-gray-900: #10241a;
+
+  --color-green-700: #08702f;
+  --color-red-500: #dc2626;
+  --color-red-600: #b91c1c;
+
+  --color-fundo: #eef4f0;
+  --color-coluna: #e4ece7;
+  --color-surface: #ffffff;
+  --color-surface-secondary: #f4f8f5;
+  --color-surface-tertiary: #eaf0ec;
+
+  --color-border: #e1e9e3;
+  --color-border-strong: #c3d0c7;
+
+  --color-text-primary: #10241a;
+  --color-text-secondary: #52655a;
+  --color-text-tertiary: #586b60;
+
+  /* Limão: só para agir ou chamar atenção. */
+  --color-acao: #dbf871;
+  --color-acao-forte: #cdec5c;
+  --color-acao-texto: #143224;
+  --color-acao-borda: #a9c545;
+  --color-perigo: #c0392b;
+  --color-perigo-forte: #a02d21;
+
+  --color-barra: #143224;
+  --color-barra-linha: #2a4839;
+  --color-barra-texto: #b9cbbf;
+  --color-massa: #143224;
+  --color-quieto: #c3d0c7;
+  --color-avatar: #143224;
+  --color-avatar-texto: #ffffff;
+
+  --radius-lg: 0.75rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.5rem;
+  --shadow-sm: 0 1px 2px #14322410, 0 10px 28px -14px #14322430;
+}
+
 @theme inline {
-  --color-brand-50: #f0fdf4;
-  --color-brand-100: #dcfce7;
-  --color-brand-200: #bbf7d0;
-  --color-brand-300: #86efac;
-  --color-brand-400: #4ade80;
-  --color-brand-500: #22c55e;
-  --color-brand-600: #16a34a;
-  --color-brand-700: #15803d;
-  --color-brand-800: #166534;
-  --color-brand-900: #14532d;
-
-  --color-surface: #ffffff;
-  --color-surface-secondary: #f8fafc;
-  --color-surface-tertiary: #f1f5f9;
-
-  --color-border: #e2e8f0;
-  --color-border-strong: #cbd5e1;
-
-  --color-text-primary: #0f172a;
-  --color-text-secondary: #475569;
-  --color-text-tertiary: #94a3b8;
-
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
 }
 
-/* ============================================
-   CSS CUSTOM PROPERTIES
-   ============================================ */
 :root {
-  --color-brand-50: #f0fdf4;
-  --color-brand-100: #dcfce7;
-  --color-brand-200: #bbf7d0;
-  --color-brand-300: #86efac;
-  --color-brand-400: #4ade80;
-  --color-brand-500: #22c55e;
-  --color-brand-600: #16a34a;
-  --color-brand-700: #15803d;
-  --color-brand-800: #166534;
-  --color-brand-900: #14532d;
-
-  --color-surface: #ffffff;
-  --color-surface-secondary: #f8fafc;
-  --color-surface-tertiary: #f1f5f9;
-
-  --color-border: #e2e8f0;
-  --color-border-strong: #cbd5e1;
-
-  --color-text-primary: #0f172a;
-  --color-text-secondary: #475569;
-  --color-text-tertiary: #94a3b8;
-
-  --sidebar-width: 260px;
-  --header-height: 64px;
+  color-scheme: light;
+  --cena: url(/lavoura-dia.jpg);
+  --veu: 20, 50, 36;
 }
 
-/* ============================================
-   BASE STYLES
-   ============================================ */
-body {
-  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  color: var(--color-text-primary);
-  background-color: var(--color-surface-secondary);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+.escuro {
+  color-scheme: dark;
+  --cena: url(/lavoura-tarde.jpg);
+  --veu: 10, 22, 15;
+
+  --color-brand-50: #1e3327;
+  --color-brand-100: #284536;
+  --color-brand-200: #355a46;
+  --color-brand-300: #4a7a5e;
+  --color-brand-400: #5f9270;
+  --color-brand-500: #7fb591;
+  --color-brand-600: #9ccfad;
+  --color-brand-700: #b4dcc1;
+  --color-brand-800: #cfead8;
+  --color-brand-900: #e6f5ea;
+
+  --color-gray-50: #1e3327;
+  --color-gray-100: #243a2e;
+  --color-gray-200: #2f483a;
+  --color-gray-300: #456051;
+  --color-gray-400: #93a89b;
+  --color-gray-500: #a5b8ac;
+  --color-gray-600: #bccbc1;
+  --color-gray-700: #d2ddd5;
+  --color-gray-800: #e2eae4;
+  --color-gray-900: #eef5ef;
+
+  --color-fundo: #0f1d16;
+  --color-coluna: #0a1610;
+  --color-surface: #182a20;
+  --color-surface-secondary: #1e3327;
+  --color-surface-tertiary: #243a2e;
+
+  --color-border: #2b4235;
+  --color-border-strong: #456051;
+
+  --color-text-primary: #eef5ef;
+  --color-text-secondary: #a5b8ac;
+  --color-text-tertiary: #93a89b;
+
+  --color-acao-forte: #e8ff8e;
+  --color-acao-borda: transparent;
+
+  --color-barra: #0b1710;
+  --color-barra-linha: #1d3025;
+  --color-barra-texto: #a5b8ac;
+  --color-massa: #5f9270;
+  --color-quieto: #3a5245;
+  --color-avatar: #5f9270;
+  --color-avatar-texto: #0b1710;
+
+  --color-red-50: color-mix(in srgb, #ef4444 14%, #182a20);
+  --color-red-100: color-mix(in srgb, #ef4444 22%, #182a20);
+  --color-red-200: color-mix(in srgb, #ef4444 32%, #182a20);
+  --color-red-300: color-mix(in srgb, #ef4444 48%, #182a20);
+  --color-red-500: #f87171;
+  --color-red-600: #fca5a5;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fca5a5;
+  --color-red-900: #fca5a5;
+  --color-orange-50: color-mix(in srgb, #f97316 14%, #182a20);
+  --color-orange-100: color-mix(in srgb, #f97316 22%, #182a20);
+  --color-orange-200: color-mix(in srgb, #f97316 32%, #182a20);
+  --color-orange-300: color-mix(in srgb, #f97316 48%, #182a20);
+  --color-orange-600: #fdba74;
+  --color-orange-700: #fdba74;
+  --color-orange-800: #fdba74;
+  --color-orange-900: #fdba74;
+  --color-amber-50: color-mix(in srgb, #f59e0b 14%, #182a20);
+  --color-amber-100: color-mix(in srgb, #f59e0b 22%, #182a20);
+  --color-amber-200: color-mix(in srgb, #f59e0b 32%, #182a20);
+  --color-amber-300: color-mix(in srgb, #f59e0b 48%, #182a20);
+  --color-amber-600: #fcd34d;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fcd34d;
+  --color-amber-900: #fcd34d;
+  --color-green-50: color-mix(in srgb, #22c55e 14%, #182a20);
+  --color-green-100: color-mix(in srgb, #22c55e 22%, #182a20);
+  --color-green-200: color-mix(in srgb, #22c55e 32%, #182a20);
+  --color-green-300: color-mix(in srgb, #22c55e 48%, #182a20);
+  --color-green-600: #86efac;
+  --color-green-700: #86efac;
+  --color-green-800: #86efac;
+  --color-green-900: #86efac;
+  --color-emerald-50: color-mix(in srgb, #10b981 14%, #182a20);
+  --color-emerald-100: color-mix(in srgb, #10b981 22%, #182a20);
+  --color-emerald-200: color-mix(in srgb, #10b981 32%, #182a20);
+  --color-emerald-300: color-mix(in srgb, #10b981 48%, #182a20);
+  --color-emerald-600: #6ee7b7;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #6ee7b7;
+  --color-emerald-900: #6ee7b7;
+  --color-blue-50: color-mix(in srgb, #3b82f6 14%, #182a20);
+  --color-blue-100: color-mix(in srgb, #3b82f6 22%, #182a20);
+  --color-blue-200: color-mix(in srgb, #3b82f6 32%, #182a20);
+  --color-blue-300: color-mix(in srgb, #3b82f6 48%, #182a20);
+  --color-blue-600: #93c5fd;
+  --color-blue-700: #93c5fd;
+  --color-blue-800: #93c5fd;
+  --color-blue-900: #93c5fd;
+  --color-purple-50: color-mix(in srgb, #a855f7 14%, #182a20);
+  --color-purple-100: color-mix(in srgb, #a855f7 22%, #182a20);
+  --color-purple-200: color-mix(in srgb, #a855f7 32%, #182a20);
+  --color-purple-300: color-mix(in srgb, #a855f7 48%, #182a20);
+  --color-purple-600: #d8b4fe;
+  --color-purple-700: #d8b4fe;
+  --color-purple-800: #d8b4fe;
+  --color-purple-900: #d8b4fe;
+
+  --shadow-sm: 0 0 #0000;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-primary);
+    background-color: var(--color-fundo);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--color-brand-600);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+}
+
+/* Contorno que separa o limão do cartão branco. */
+.bg-acao {
+  box-shadow: inset 0 0 0 1px var(--color-acao-borda);
+}
+
+/* Foto da lavoura com véu para o texto. */
+.cena {
+  background:
+    linear-gradient(180deg, rgb(var(--veu)) 8%, rgba(var(--veu), 0.82) 50%, rgba(var(--veu), 0.3)),
+    var(--cena) 68% center / cover;
+}
+
+.cena-vidro {
+  background: rgba(var(--veu), 0.62);
+  backdrop-filter: blur(14px);
+}
+
+@media (min-width: 768px) {
+  .cena {
+    background:
+      linear-gradient(90deg, rgb(var(--veu)) 4%, rgba(var(--veu), 0.86) 28%, rgba(var(--veu), 0.12) 62%, rgba(var(--veu), 0.05)),
+      var(--cena) right center / cover;
+  }
 }
 
 /* Janela sempre cabe na tela e rola por dentro. */
@@ -151,19 +315,6 @@ body {
 }
 
 /* ============================================
-   FOCUS RING UTILITY
-   ============================================ */
-.focus-ring {
-  outline: none;
-}
-
-.focus-ring:focus-visible {
-  outline: 2px solid var(--color-brand-500);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-/* ============================================
    CUSTOM SCROLLBAR
    ============================================ */
 * {
@@ -190,15 +341,6 @@ body {
 }
 
 /* ============================================
-   GLASS EFFECT
-   ============================================ */
-.glass {
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  background: rgba(255, 255, 255, 0.8);
-}
-
-/* ============================================
    SMOOTH SCROLL
    ============================================ */
 html {
@@ -211,4 +353,17 @@ html {
 ::selection {
   background-color: var(--color-brand-200);
   color: var(--color-brand-900);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

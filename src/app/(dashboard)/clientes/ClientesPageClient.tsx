@@ -34,11 +34,8 @@ export default function ClientesPageClient({ clientes, buscaInicial }: ClientesP
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-100">
-            <Users className="h-5 w-5 text-brand-600" />
-          </div>
           <div>
-            <h1 className="text-2xl font-bold text-text-primary">Clientes</h1>
+            <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-text-primary">Clientes</h1>
             <p className="text-sm text-text-secondary">
               {clientes.length} {clientes.length === 1 ? "cliente cadastrado" : "clientes cadastrados"}
             </p>
@@ -47,7 +44,7 @@ export default function ClientesPageClient({ clientes, buscaInicial }: ClientesP
 
         <button
           onClick={() => setShowForm(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-brand-700 hover:shadow-md active:scale-[0.98]"
+          className="inline-flex items-center gap-2 rounded-full bg-acao px-5 py-2.5 text-sm font-semibold text-acao-texto transition-all duration-200 hover:bg-acao-forte active:scale-[0.98]"
         >
           <Plus className="h-4 w-4" />
           Novo Cliente
@@ -69,7 +66,7 @@ export default function ClientesPageClient({ clientes, buscaInicial }: ClientesP
 
       {/* Table */}
       {filteredClientes.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-surface py-16">
+        <div className="flex flex-col items-center justify-center rounded-2xl bg-surface py-16">
           <div className="flex h-14 w-14 items-center justify-center rounded-full bg-surface-tertiary">
             <Users className="h-7 w-7 text-text-tertiary" />
           </div>
@@ -84,7 +81,7 @@ export default function ClientesPageClient({ clientes, buscaInicial }: ClientesP
           {!search && (
             <button
               onClick={() => setShowForm(true)}
-              className="mt-4 inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white transition-colors duration-200 hover:bg-brand-700"
+              className="mt-4 inline-flex items-center gap-2 rounded-full bg-acao px-4 py-2 text-sm font-medium text-acao-texto transition-colors duration-200 hover:bg-acao-forte"
             >
               <Plus className="h-4 w-4" />
               Novo Cliente
@@ -92,7 +89,7 @@ export default function ClientesPageClient({ clientes, buscaInicial }: ClientesP
           )}
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+        <div className="overflow-hidden rounded-2xl bg-surface shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>

@@ -221,7 +221,7 @@ export default function FileUpload({
           {uploadProgress.status === "uploading" && (
             <button
               onClick={() => setUploadProgress(null)}
-              className="ml-auto p-1 hover:bg-white/50 rounded"
+              className="ml-auto p-1 hover:bg-surface rounded"
             >
               <X className="w-3 h-3 text-gray-400" />
             </button>

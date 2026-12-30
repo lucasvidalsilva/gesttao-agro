@@ -105,10 +105,10 @@ export default function PerfilPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8 lg:p-6">
+    <div className="max-w-5xl space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-text-primary">Minha Conta</h1>
+        <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-text-primary">Minha Conta</h1>
         <p className="text-sm text-text-tertiary">
           Gerencie suas informações pessoais e configurações de segurança.
         </p>
@@ -117,7 +117,7 @@ export default function PerfilPage() {
       <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
         {/* Info Card */}
         <div className="md:col-span-1">
-          <div className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
+          <div className="rounded-2xl bg-surface p-6 shadow-sm">
             <div className="flex flex-col items-center text-center space-y-4">
               <div className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-50 text-brand-600">
                 <User className="h-8 w-8" />
@@ -136,7 +136,7 @@ export default function PerfilPage() {
 
         {/* Security / MFA Settings */}
         <div className="md:col-span-2 space-y-6">
-          <div className="rounded-2xl border border-border bg-surface p-6 shadow-sm space-y-6">
+          <div className="rounded-2xl bg-surface p-6 shadow-sm space-y-6">
             <div className="flex items-center gap-3 border-b border-border pb-4">
               <Shield className="h-6 w-6 text-brand-600" />
               <div>
@@ -179,7 +179,7 @@ export default function PerfilPage() {
                     <button
                       onClick={iniciarConfiguracaoMfa}
                       disabled={actionLoading}
-                      className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow hover:bg-brand-700 transition-colors disabled:opacity-50"
+                      className="inline-flex items-center gap-2 rounded-full bg-acao px-4 py-2.5 text-sm font-semibold text-acao-texto hover:bg-acao-forte transition-colors disabled:opacity-50"
                     >
                       {actionLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Key className="h-4 w-4" />}
                       Ativar MFA de Administrador
@@ -227,12 +227,12 @@ export default function PerfilPage() {
                           placeholder="000000"
                           required
                           disabled={actionLoading}
-                          className="w-40 px-4 py-2.5 rounded-xl border border-border bg-surface text-text-primary text-center tracking-widest text-lg font-bold focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
+                          className="w-40 px-4 py-2.5 rounded-xl border border-border bg-surface text-text-primary text-center tracking-widest text-lg font-bold focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-400"
                         />
                         <button
                           type="submit"
                           disabled={actionLoading || verificationCode.length !== 6}
-                          className="rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow hover:bg-brand-700 transition-colors disabled:opacity-50"
+                          className="rounded-full bg-acao px-5 py-2.5 text-sm font-semibold text-acao-texto hover:bg-acao-forte transition-colors disabled:opacity-50"
                         >
                           {actionLoading ? "Confirmando..." : "Confirmar e Ativar"}
                         </button>
@@ -277,7 +277,7 @@ export default function PerfilPage() {
                   <button
                     type="submit"
                     disabled={actionLoading || disableCode.length !== 6}
-                    className="rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow hover:bg-red-700 transition-colors disabled:opacity-50 h-[46px]"
+                    className="rounded-full bg-perigo px-5 py-2.5 text-sm font-semibold text-white hover:bg-perigo-forte transition-colors disabled:opacity-50 h-[46px]"
                   >
                     {actionLoading ? "Processando..." : "Desativar MFA"}
                   </button>
