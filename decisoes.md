@@ -81,9 +81,15 @@
 - **Fuso:** Cuiabá, o mesmo do computador de Lucas. Fica em `src/utils/format.ts` e precisa ser confirmado com a consultoria.
 - **Descartado:** painel só para o admin e tabela de projetos recentes, que não dizia o que fazer.
 
+## 2026-12-29: base do visual
+
+- **Uso principal:** computador do escritório. O celular continua funcionando, sem ser o foco.
+- **Fundo:** claro e escuro, com troca por pessoa.
+- **Marca:** a consultoria não tem logo nem cor a seguir. Fica o nome Gestão Agro, com letra, cor e sinal próprios.
+
 ## Em aberto
 
-- **Visual:** Lucas vai trazer a referência. Até lá, só segurança e fluxo.
+- **Referência visual:** Lucas vai mandar. O desenho da fatia 5 só começa com ela.
 - **CPF por meio de projeto novo:** qualquer colaborador pode criar um projeto para qualquer cliente e, com isso, passar a ver o CPF e os documentos dele. A criação fica no histórico. Falta Lucas dizer se isso basta ou se o admin deve aprovar.
 - **Documento acima de 4 MB:** confirmar com a consultoria se é comum.
 - **Perfil Visualizador:** hoje só vê nome e contato dos clientes. Definir se ainda serve.
