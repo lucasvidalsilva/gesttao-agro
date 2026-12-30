@@ -4,7 +4,7 @@
 
 **Estado:** fatias 1 (base segura), 2 (projeto e remanejamento), 3 (etapas) e 4 (uso diário) prontas em 2026-12-29, na branch `feat/retomada-gestao-agro`. Testada só na máquina, com um emulador do Supabase.
 
-**Próximo passo:** fatia 5, visual, quando Lucas trouxer a referência. Parado aqui a pedido dele.
+**Próximo passo:** fatia 5, visual. Lucas avalia a proposta do painel em `entregas/2026-12-visual/painel.html` antes de ela ir para o sistema.
 
 **Pronto quando:** o admin desativa um colaborador, distribui os projetos em aberto dele e cada novo responsável continua o trabalho, com histórico, sem que ninguém acesse o que não deve.
 

@@ -89,7 +89,8 @@
 
 ## Em aberto
 
-- **Referência visual:** Lucas vai mandar. O desenho da fatia 5 só começa com ela.
+- **Visual:** proposta do painel em `entregas/2026-12-visual/`, a partir de duas referências que Lucas mandou em 29/12/2026 (painéis "Harvest" e "Intelligent Eco System"). Falta a aprovação dele para levar às outras telas.
+- **Foto da lavoura:** já estava no projeto, em `public/login_bg.png`. Confirmar a origem e o direito de uso antes de publicar.
 - **CPF por meio de projeto novo:** qualquer colaborador pode criar um projeto para qualquer cliente e, com isso, passar a ver o CPF e os documentos dele. A criação fica no histórico. Falta Lucas dizer se isso basta ou se o admin deve aprovar.
 - **Documento acima de 4 MB:** confirmar com a consultoria se é comum.
 - **Perfil Visualizador:** hoje só vê nome e contato dos clientes. Definir se ainda serve.
