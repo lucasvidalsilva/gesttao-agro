@@ -88,6 +88,7 @@ Pedido de Lucas ao testar: o checklist do projeto não aparecia em Configuraçõ
 - **Uma lista só:** os sete documentos que estavam fixos no código foram para Configurações, onde o admin adiciona, edita, desativa e exclui. Descartado manter duas listas (do cliente e do projeto), porque o mesmo DARF teria de ser enviado duas vezes.
 - **Vale para projeto novo:** cada projeto guarda a lista do dia em que nasceu.
 - **Obrigatório segura o projeto na etapa inicial.** Conta o que foi enviado pelo checklist do projeto ou pelo cadastro do cliente. O enviado pelo projeto vale só para ele.
+- **Os sete documentos só entram em lista vazia.** Lucas montou a própria lista antes de a atualização chegar ao banco dele, e misturar as duas criaria itens repetidos (2026-12-31).
 - **Sistema local começa vazio:** só o administrador. Saíram os produtores e colaboradores de exemplo.
 
 ## 2026-12-29: visual aprovado e aplicado

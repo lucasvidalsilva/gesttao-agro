@@ -62,6 +62,13 @@ describe("checklist configurável", () => {
     ]);
   });
 
+  it("lista já montada não recebe os documentos padrão", async () => {
+    await salvarTipoDocumento(form({ nome: "RG", descricao: "Frente e verso", obrigatorio: "on" }));
+    await inserirPadrao();
+    expect(await nomesNaLista()).toEqual(["RG"]);
+    expect((await checklist(await novoProjeto())).map((i) => i.nome)).toEqual(["RG"]);
+  });
+
   it("projeto novo segue a configuração, e o antigo não muda", async () => {
     await inserirPadrao();
     const originais = await nomesNaLista();
