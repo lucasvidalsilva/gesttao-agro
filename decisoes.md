@@ -81,6 +81,15 @@
 - **Fuso:** Cuiabá, o mesmo do computador de Lucas. Fica em `src/utils/format.ts` e precisa ser confirmado com a consultoria.
 - **Descartado:** painel só para o admin e tabela de projetos recentes, que não dizia o que fazer.
 
+## 2026-12-30: checklist em Configurações
+
+Pedido de Lucas ao testar: o checklist do projeto não aparecia em Configurações.
+
+- **Uma lista só:** os sete documentos que estavam fixos no código foram para Configurações, onde o admin adiciona, edita, desativa e exclui. Descartado manter duas listas (do cliente e do projeto), porque o mesmo DARF teria de ser enviado duas vezes.
+- **Vale para projeto novo:** cada projeto guarda a lista do dia em que nasceu.
+- **Obrigatório segura o projeto na etapa inicial.** Conta o que foi enviado pelo checklist do projeto ou pelo cadastro do cliente. O enviado pelo projeto vale só para ele.
+- **Sistema local começa vazio:** só o administrador. Saíram os produtores e colaboradores de exemplo.
+
 ## 2026-12-29: visual aprovado e aplicado
 
 Lucas aprovou a proposta do painel (`entregas/2026-12-visual/`) e pediu para levar a todas as telas.

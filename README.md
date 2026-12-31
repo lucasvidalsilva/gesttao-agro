@@ -4,7 +4,7 @@
 
 **Estado:** fatias 1 (base segura), 2 (projeto e remanejamento), 3 (etapas), 4 (uso diário) e 5 (visual) prontas em 2026-12-29, na branch `feat/retomada-gestao-agro`. Testada só na máquina, com um emulador do Supabase.
 
-**Próximo passo:** fatia 6, publicação, só com a aprovação de Lucas. Parado aqui a pedido dele.
+**Próximo passo:** Lucas está testando na máquina, com o sistema vazio. Corrigir o que incomodar. Depois, fatia 6, publicação, só com a aprovação dele.
 
 **Pronto quando:** o admin desativa um colaborador, distribui os projetos em aberto dele e cada novo responsável continua o trabalho, com histórico, sem que ninguém acesse o que não deve.
 
@@ -31,11 +31,11 @@ npm install
 npm run local
 ```
 
-Sobe PostgreSQL, emulador do Supabase e dados fictícios em `.local/`. As contas aparecem no terminal e a senha fica em `.local/senha.txt`. Documentos enviados e segundo fator somem ao reiniciar, porque o emulador guarda isso na memória.
+Sobe PostgreSQL e emulador do Supabase em `.local/`, com uma conta de administrador e o resto vazio. As contas aparecem no terminal. Ao reiniciar, todas voltam a usar a senha de `.local/senha.txt`. Documentos enviados e segundo fator somem ao reiniciar, porque o emulador guarda isso na memória.
 
 | Comando | Para quê |
 | --- | --- |
-| `npm test` | Permissões, documentos, sessão, saída de colaborador, etapas, busca e painel, em um PostgreSQL descartável |
+| `npm test` | Permissões, documentos, sessão, saída de colaborador, etapas, checklist, busca e painel, em um PostgreSQL descartável |
 | `npm run build` | Confere os tipos e gera a versão final |
 | `npm run lint` | Ainda acusa 8 erros antigos |
 
@@ -45,6 +45,7 @@ Sobe PostgreSQL, emulador do Supabase e dados fictícios em `.local/`. As contas
 - `src/auth.ts`: sessão, conta ativa e segundo fator, conferidos no banco a cada requisição.
 - `src/features/usuarios/actions.ts`: saída de colaborador, em uma transação só.
 - `src/lib/etapas.ts`: tipos de etapa, o que cada um significa e quando um projeto pode mudar.
+- `src/features/configuracoes/actions.ts`: lista de documentos que vira o checklist de cada projeto novo.
 - `src/features/busca/actions.ts` e `src/lib/texto.ts`: o que a busca acha para cada pessoa.
 - `src/features/historico/consultas.ts`: números e listas do painel.
 - `src/app/globals.css` e `src/lib/tema.ts`: cores do claro e do escuro. Tela nova usa esses nomes, sem cor fixa.

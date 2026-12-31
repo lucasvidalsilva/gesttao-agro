@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
   const projetoId = campo(formData, "projetoId");
   const clienteId = campo(formData, "clienteId");
   const checklistItemId = campo(formData, "checklistItemId");
-  const tipoDocumentoId = campo(formData, "tipoDocumentoId");
+  let tipoDocumentoId = campo(formData, "tipoDocumentoId");
 
   if (!(file instanceof File)) return erro("Nenhum arquivo enviado", 400);
   if (file.size > TAMANHO_MAXIMO_MB * 1024 * 1024) {
@@ -62,13 +62,14 @@ export async function POST(request: NextRequest) {
   if (checklistItemId) {
     const item = await prisma.documentoChecklist.findFirst({
       where: { id: checklistItemId, projetoId: projetoId ?? "" },
-      select: { documento: { select: { id: true } } },
+      select: { tipoDocumentoId: true, documento: { select: { id: true } } },
     });
     if (!item) return erro("Item do checklist não encontrado", 404);
     if (item.documento) return erro("Este item já tem um documento", 409);
+    tipoDocumentoId = item.tipoDocumentoId;
   }
 
-  if (tipoDocumentoId) {
+  if (tipoDocumentoId && !checklistItemId) {
     const tipo = await prisma.tipoDocumento.findFirst({ where: { id: tipoDocumentoId, ativo: true } });
     if (!tipo) return erro("Tipo de documento não encontrado", 404);
   }

@@ -8,7 +8,6 @@ import { revalidatePath } from "next/cache";
 import { ProjetoCard } from "@/types";
 import { camposDaEtapa, criarProjetoSchema, pagamentoComValores, reordenarSchema } from "./validations";
 import { impedimento, nomeDoMotivo } from "@/lib/etapas";
-import { CHECKLIST_DOCUMENTOS_PADRAO } from "@/lib/kanban-rules";
 import { falha, RegraDescumprida } from "@/lib/regra";
 
 type ActionResult = {
@@ -57,6 +56,7 @@ export async function criarProjeto(formData: FormData): Promise<ActionResult> {
     if (ativo.length === 0) return null;
 
     const inicial = await tx.etapa.findFirstOrThrow({ where: { tipo: "INICIAL" } });
+    const tipos = await tx.tipoDocumento.findMany({ where: { ativo: true }, orderBy: { createdAt: "asc" } });
 
     return tx.projeto.create({
       data: {
@@ -68,7 +68,9 @@ export async function criarProjeto(formData: FormData): Promise<ActionResult> {
         etapaId: inicial.id,
         posicao: await proximaPosicao(tx, inicial.id),
         checklistItems: {
-          create: CHECKLIST_DOCUMENTOS_PADRAO.map((doc, ordem) => ({ ...doc, ordem })),
+          create: tipos.map(({ id, nome, descricao, obrigatorio }, ordem) => ({
+            nome, descricao, obrigatorio, ordem, tipoDocumentoId: id,
+          })),
         },
         historicos: {
           create: {
@@ -86,7 +88,7 @@ export async function criarProjeto(formData: FormData): Promise<ActionResult> {
     return { success: false, error: "Não autorizado" };
   }
 
-  const missingDocuments = await documentosFaltando(prisma, parsed.data.clienteId);
+  const missingDocuments = await documentosFaltando(prisma, { id: projeto.id, clienteId: parsed.data.clienteId });
 
   revalidatePath("/projetos");
   return { success: true, data: { projetoId: projeto.id, missingDocuments, clienteId: parsed.data.clienteId } };
@@ -97,10 +99,14 @@ async function proximaPosicao(tx: Prisma.TransactionClient, etapaId: string) {
   return (_max.posicao ?? -1) + 1;
 }
 
-/** Tipos de documento obrigatórios que o cliente ainda não entregou. */
-function documentosFaltando(tx: Prisma.TransactionClient, clienteId: string) {
+/** Tipos obrigatórios que ainda não chegaram, nem pelo cadastro do cliente nem pelo checklist do projeto. */
+function documentosFaltando(tx: Prisma.TransactionClient, projeto: { id: string; clienteId: string }) {
   return tx.tipoDocumento.findMany({
-    where: { ativo: true, obrigatorio: true, documentos: { none: { clienteId } } },
+    where: {
+      ativo: true,
+      obrigatorio: true,
+      documentos: { none: { OR: [{ clienteId: projeto.clienteId }, { projetoId: projeto.id }] } },
+    },
   });
 }
 
@@ -130,7 +136,7 @@ export async function moverCard(projetoId: string, etapaId: string, formData?: F
       if (motivo) throw new RegraDescumprida(motivo);
 
       if (projeto.etapa.tipo === "INICIAL" && destino.tipo !== "ENCERRAMENTO") {
-        const faltam = await documentosFaltando(tx, projeto.clienteId);
+        const faltam = await documentosFaltando(tx, projeto);
         if (faltam.length > 0) {
           throw new RegraDescumprida(`Documentos obrigatórios do cliente pendentes: ${faltam.map((d) => d.nome).join(", ")}`);
         }
@@ -349,6 +355,17 @@ export async function buscarProjetoDetalhe(projetoId: string) {
   });
 
   if (!projeto) return null;
+
+  // O que o cliente já entregou no cadastro vale no checklist, sem enviar de novo.
+  const doCliente = await prisma.documentoUpload.findMany({
+    where: { clienteId: projeto.clienteId, tipoDocumentoId: { not: null } },
+    orderBy: { createdAt: "desc" },
+  });
+  for (const item of projeto.checklistItems) {
+    item.documento ??= doCliente.find((d) => d.tipoDocumentoId === item.tipoDocumentoId) ?? null;
+    item.enviado = !!item.documento;
+  }
+
   if (!ehAdmin(session.user)) return { ...projeto, desfazer: null };
 
   const ultima = await ultimaMudanca(prisma, projeto.id);

@@ -4,9 +4,9 @@ import { useState } from "react";
 import { toast } from "sonner";
 import type { Etapa } from "@prisma/client";
 import { EtapasEditor } from "./EtapasEditor";
-import { Plus, Trash2, ShieldCheck, ShieldAlert, Loader2, FileText, Check, X } from "lucide-react";
+import { Pencil, Plus, Trash2, ShieldCheck, ShieldAlert, Loader2, FileText, Check, X } from "lucide-react";
 import {
-  criarTipoDocumento,
+  salvarTipoDocumento,
   alternarStatusTipoDocumento,
   excluirTipoDocumento,
 } from "@/features/configuracoes/actions";
@@ -28,17 +28,17 @@ export function ConfiguracoesClient({
 }) {
   const [tipos, setTipos] = useState<TipoDocumento[]>(initialTiposDocumentos);
   const [loading, setLoading] = useState(false);
+  const [editando, setEditando] = useState<TipoDocumento | null>(null);
 
-  async function handleCriar(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSalvar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     setLoading(true);
 
     try {
-      const res = await criarTipoDocumento(formData);
+      const res = await salvarTipoDocumento(formData, editando?.id);
       if (res.success) {
-        toast.success("Tipo de documento criado com sucesso!");
-        e.currentTarget.reset();
+        toast.success(editando ? "Documento alterado" : "Documento adicionado");
         // Recarregar a página para puxar os dados atualizados
         window.location.reload();
       } else {
@@ -98,15 +98,16 @@ export function ConfiguracoesClient({
           <div className="rounded-2xl bg-surface p-6 shadow-sm">
             <div className="mb-4 flex items-center gap-3 border-b border-border pb-4">
               <FileText className="h-5 w-5 text-brand-600" />
-              <h2 className="text-lg font-bold text-text-primary">Novo Documento</h2>
+              <h2 className="text-lg font-bold text-text-primary">{editando ? "Editar documento" : "Novo documento"}</h2>
             </div>
 
-            <form onSubmit={handleCriar} className="space-y-4">
+            <form key={editando?.id ?? "novo"} onSubmit={handleSalvar} className="space-y-4">
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-text-secondary uppercase">Nome do Documento *</label>
                 <input
                   name="nome"
                   required
+                  defaultValue={editando?.nome}
                   placeholder="Ex: RG/CPF"
                   className="w-full rounded-xl border border-border bg-surface px-4 py-2 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
                 />
@@ -116,6 +117,7 @@ export function ConfiguracoesClient({
                 <label className="text-xs font-semibold text-text-secondary uppercase">Descrição (Opcional)</label>
                 <input
                   name="descricao"
+                  defaultValue={editando?.descricao ?? ""}
                   placeholder="Ex: Frente e verso"
                   className="w-full rounded-xl border border-border bg-surface px-4 py-2 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
                 />
@@ -126,7 +128,7 @@ export function ConfiguracoesClient({
                   type="checkbox"
                   name="obrigatorio"
                   id="obrigatorio"
-                  defaultChecked
+                  defaultChecked={editando?.obrigatorio ?? true}
                   className="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-600"
                 />
                 <label htmlFor="obrigatorio" className="text-sm text-text-primary font-medium">
@@ -134,7 +136,7 @@ export function ConfiguracoesClient({
                 </label>
               </div>
               <p className="text-[11px] text-text-tertiary ml-6 leading-tight">
-                Se marcado, o projeto do cliente não poderá ser criado/avançado até que este documento seja enviado.
+                Se marcado, o projeto só sai da etapa inicial depois que este documento for enviado.
               </p>
 
               <button
@@ -142,9 +144,18 @@ export function ConfiguracoesClient({
                 disabled={loading}
                 className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-acao px-4 py-2.5 text-sm font-semibold text-acao-texto hover:bg-acao-forte transition-colors disabled:opacity-50"
               >
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-                Adicionar Parâmetro
+                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : editando ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                {editando ? "Salvar" : "Adicionar documento"}
               </button>
+              {editando && (
+                <button
+                  type="button"
+                  onClick={() => setEditando(null)}
+                  className="w-full rounded-full border border-border px-4 py-2.5 text-sm font-medium text-text-secondary hover:bg-surface-secondary"
+                >
+                  Cancelar
+                </button>
+              )}
             </form>
           </div>
         </div>
@@ -154,15 +165,15 @@ export function ConfiguracoesClient({
           <div className="rounded-2xl bg-surface shadow-sm overflow-hidden">
             <div className="flex items-center justify-between border-b border-border p-6 bg-surface-secondary/50">
               <div>
-                <h2 className="text-lg font-bold text-text-primary">Parâmetros de Documentação</h2>
-                <p className="text-xs text-text-tertiary">Lista de documentos parametrizados no sistema.</p>
+                <h2 className="text-lg font-bold text-text-primary">Checklist de documentos</h2>
+                <p className="text-xs text-text-tertiary">Todo projeto novo nasce com esta lista. Mudar aqui não altera projetos já criados.</p>
               </div>
             </div>
 
             <div className="divide-y divide-border">
               {tipos.length === 0 ? (
                 <div className="p-8 text-center text-text-tertiary text-sm">
-                  Nenhum tipo de documento parametrizado ainda.
+                  Nenhum documento na lista. Projetos novos nascem sem checklist.
                 </div>
               ) : (
                 tipos.map((tipo) => (
@@ -190,7 +201,15 @@ export function ConfiguracoesClient({
                       )}
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex shrink-0 items-center gap-2 pl-3">
+                      <button
+                        onClick={() => setEditando(tipo)}
+                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-border text-text-secondary transition-colors hover:bg-surface-tertiary"
+                        title="Editar"
+                        aria-label={`Editar ${tipo.nome}`}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
                       <button
                         onClick={() => handleAlternarStatus(tipo.id, !tipo.ativo)}
                         className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${

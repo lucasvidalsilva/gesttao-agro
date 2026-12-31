@@ -87,17 +87,20 @@ model Projeto {
 }
 
 model DocumentoChecklist {
-  id          String           @id @default(cuid())
-  nome        String
-  descricao   String?
-  obrigatorio Boolean          @default(true)
-  ordem       Int              @default(0)
-  enviado     Boolean          @default(false)
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
-  projetoId   String
-  projeto     Projeto          @relation(fields: [projetoId], references: [id], onDelete: Cascade)
-  documento   DocumentoUpload? @relation("ChecklistDocumento")
+  id              String           @id @default(cuid())
+  nome            String
+  descricao       String?
+  obrigatorio     Boolean          @default(true)
+  ordem           Int              @default(0)
+  enviado         Boolean          @default(false)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  projetoId       String
+  projeto         Projeto          @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+  documento       DocumentoUpload? @relation("ChecklistDocumento")
+  /// Vazio se o tipo foi excluído em Configurações depois.
+  tipoDocumentoId String?
+  tipoDocumento   TipoDocumento?   @relation(fields: [tipoDocumentoId], references: [id])
 
   @@map("documento_checklist")
 }
@@ -126,14 +129,15 @@ model DocumentoUpload {
 }
 
 model TipoDocumento {
-  id          String            @id @default(cuid())
+  id          String               @id @default(cuid())
   nome        String
   descricao   String?
-  obrigatorio Boolean           @default(true)
-  ativo       Boolean           @default(true)
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
+  obrigatorio Boolean              @default(true)
+  ativo       Boolean              @default(true)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
   documentos  DocumentoUpload[]
+  checklist   DocumentoChecklist[]
 
   @@map("tipos_documentos")
 }

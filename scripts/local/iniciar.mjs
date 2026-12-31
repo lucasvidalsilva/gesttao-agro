@@ -1,4 +1,4 @@
-/** npm run local: sistema completo na máquina, com dados fictícios. */
+/** npm run local: sistema completo na máquina, com uma conta de administrador e o resto vazio. */
 import { spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
@@ -20,39 +20,20 @@ const arquivoSenha = join(pasta, "senha.txt");
 if (!existsSync(arquivoSenha)) writeFileSync(arquivoSenha, randomBytes(9).toString("base64url"));
 const senha = readFileSync(arquivoSenha, "utf8");
 
-const pessoas = [
-  ["admin@teste.local", "Admin Teste", "ADMIN"],
-  ["ana@teste.local", "Ana Exemplo", "COLABORADOR"],
-  ["beto@teste.local", "Beto Exemplo", "COLABORADOR"],
-];
 const supabase = createClient(amb.env.SUPABASE_URL, amb.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
-const vazio = (await prisma.user.count()) === 0;
-for (const [email, name, role] of pessoas) {
-  const existente = await prisma.user.findUnique({ where: { email } });
-  const id = existente?.id ?? randomUUID();
-  // O emulador guarda contas só na memória: recriar com o mesmo id a cada início.
+if ((await prisma.user.count({ where: { role: "ADMIN" } })) === 0) {
+  await prisma.user.create({ data: { id: randomUUID(), email: "admin@teste.local", name: "Admin Teste", role: "ADMIN" } });
+}
+// O emulador guarda contas só na memória: recriar todas, com o mesmo id, a cada início.
+const pessoas = await prisma.user.findMany({ orderBy: { createdAt: "asc" } });
+for (const { id, email } of pessoas) {
   const { error } = await supabase.auth.admin.createUser({ id, email, password: senha, email_confirm: true });
   if (error) throw error;
-  if (!existente) await prisma.user.create({ data: { id, email, name, role } });
-  else await prisma.user.update({ where: { id }, data: { mfaAtivo: false } });
 }
-if (vazio) {
-  const donos = await prisma.user.findMany({ where: { role: "COLABORADOR" }, orderBy: { name: "asc" } });
-  const etapas = ["INICIAL", "EM_ANALISE", "COM_PENDENCIA", "LIBERADO", "PAGO"];
-  for (let i = 0; i < 10; i++) {
-    const dono = donos[i % 2].id;
-    await prisma.cliente.create({
-      data: {
-        nome: `Produtor Exemplo ${i + 1}`, cpfCnpj: String(10000000000 + i), telefone: "62900000000",
-        projetos: { create: { nome: `Custeio exemplo ${i + 1}`, etapaId: etapas[i % 5], dataInicio: new Date(), responsavelId: dono, criadorId: dono, posicao: i } },
-      },
-    });
-  }
-  await prisma.tipoDocumento.create({ data: { nome: "Documento pessoal", obrigatorio: true } });
-}
+await prisma.user.updateMany({ data: { mfaAtivo: false } });
 await prisma.$disconnect();
 
-console.log(`\nSistema local: http://localhost:${porta}\nContas: ${pessoas.map((p) => p[0]).join(", ")}\nSenha das três: ver .local/senha.txt\n`);
+console.log(`\nSistema local: http://localhost:${porta}\nContas: ${pessoas.map((p) => p.email).join(", ")}\nSenha de todas: ver .local/senha.txt\n`);
 
 const next = spawn(process.execPath, [join(amb.raiz, "node_modules/next/dist/bin/next"), "dev", "-p", porta], { stdio: "inherit", env: process.env });
 let encerrando = false;
