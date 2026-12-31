@@ -81,6 +81,18 @@
 - **Fuso:** Cuiabá, o mesmo do computador de Lucas. Fica em `src/utils/format.ts` e precisa ser confirmado com a consultoria.
 - **Descartado:** painel só para o admin e tabela de projetos recentes, que não dizia o que fazer.
 
+## 2026-12-31: experiência de uso
+
+Pedido de Lucas ao testar: erro tem de dizer o que fazer, documento que falta deve abrir o envio, a espera precisa aparecer e o primeiro acesso precisa de guia.
+
+- **Documento que falta abre o envio:** mudar de etapa sem os obrigatórios leva à lista do que falta. Com tudo enviado, segue para a etapa escolhida. O cartão mostra quantos faltam.
+- **O enviado ali vai para o cadastro do cliente,** então vale para os outros projetos dele.
+- **Aviso de canto só para o que deu certo.** Erro de formulário aparece no formulário, com o que foi digitado preservado. Os outros abrem uma janela com o motivo e, quando existe, o botão que resolve.
+- **Guia só na primeira vez, por conta e por perfil:** 11 passos para o administrador, 8 para o colaborador e 7 para o visualizador. Guardado no banco, para não repetir em outro computador. "Como usar", no menu, mostra de novo.
+- **Cliente novo sem sair do projeto novo.**
+- **Visualizador não vê botão que não pode usar.**
+- **Testes no navegador com Playwright,** da Microsoft, usando o Edge do Windows. Só entra no desenvolvimento.
+
 ## 2026-12-30: checklist em Configurações
 
 Pedido de Lucas ao testar: o checklist do projeto não aparecia em Configurações.

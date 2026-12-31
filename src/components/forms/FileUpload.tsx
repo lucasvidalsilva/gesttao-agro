@@ -11,23 +11,17 @@ import {
   CheckCircle2,
   AlertCircle,
 } from "lucide-react";
+import { avisarErro } from "@/components/ui/Avisos";
 import { TAMANHO_MAXIMO_MB } from "@/lib/arquivos";
+import { ACEITOS, enviarArquivo } from "@/lib/envio";
 import { toast } from "sonner";
-
-interface UploadedFile {
-  id: string;
-  nomeOriginal: string;
-  tamanho: number;
-  tipo: string;
-}
 
 interface FileUploadProps {
   projetoId?: string;
   clienteId?: string;
   checklistItemId?: string;
-  onUploadComplete?: (file: UploadedFile) => void;
+  onUploadComplete?: () => void;
   accept?: string;
-  maxSizeMB?: number;
   label?: string;
   compact?: boolean;
 }
@@ -51,8 +45,7 @@ export default function FileUpload({
   clienteId,
   checklistItemId,
   onUploadComplete,
-  accept = ".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx",
-  maxSizeMB = TAMANHO_MAXIMO_MB,
+  accept = ACEITOS,
   label = "Arraste arquivos aqui ou clique para selecionar",
   compact = false,
 }: FileUploadProps) {
@@ -66,49 +59,21 @@ export default function FileUpload({
 
   const handleUpload = useCallback(
     async (file: File) => {
-      const maxSize = maxSizeMB * 1024 * 1024;
-      if (file.size > maxSize) {
-        toast.error(`Arquivo muito grande. Máximo: ${maxSizeMB}MB`);
-        return;
-      }
-
       setUploading(true);
       setUploadProgress({ fileName: file.name, status: "uploading" });
+      const erro = await enviarArquivo(file, { projetoId, clienteId, checklistItemId });
+      setUploadProgress({ fileName: file.name, status: erro ? "error" : "success" });
+      setUploading(false);
 
-      try {
-        const formData = new FormData();
-        formData.append("file", file);
-        if (projetoId) formData.append("projetoId", projetoId);
-        if (clienteId) formData.append("clienteId", clienteId);
-        if (checklistItemId) formData.append("checklistItemId", checklistItemId);
-
-        const response = await fetch("/api/upload", {
-          method: "POST",
-          body: formData,
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(data.error || "Erro no upload");
-        }
-
-        setUploadProgress({ fileName: file.name, status: "success" });
-        toast.success(`"${file.name}" enviado com sucesso`);
-        onUploadComplete?.(data.documento);
-
-        setTimeout(() => setUploadProgress(null), 2000);
-      } catch (error) {
-        setUploadProgress({ fileName: file.name, status: "error" });
-        toast.error(
-          error instanceof Error ? error.message : "Erro ao enviar arquivo"
-        );
-        setTimeout(() => setUploadProgress(null), 3000);
-      } finally {
-        setUploading(false);
+      if (erro) {
+        avisarErro(`"${file.name}" não foi enviado`, erro);
+      } else {
+        toast.success(`"${file.name}" enviado`);
+        onUploadComplete?.();
       }
+      setTimeout(() => setUploadProgress(null), 3000);
     },
-    [projetoId, clienteId, checklistItemId, maxSizeMB, onUploadComplete]
+    [projetoId, clienteId, checklistItemId, onUploadComplete]
   );
 
   function handleDragOver(e: React.DragEvent) {
@@ -191,7 +156,7 @@ export default function FileUpload({
         />
         <p className="text-sm text-gray-600">{label}</p>
         <p className="text-xs text-gray-400 mt-1">
-          PDF, imagens, Word, Excel — Máximo {maxSizeMB}MB
+          PDF, imagens, Word, Excel — Máximo {TAMANHO_MAXIMO_MB}MB
         </p>
       </div>
 

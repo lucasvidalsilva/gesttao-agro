@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { X, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { ErroNoFormulario } from "@/components/ui/Avisos";
+import { Janela } from "@/components/ui/Janela";
+import { SEM_RESPOSTA } from "@/lib/regra";
 import { useRouter } from "next/navigation";
 import { criarCliente, atualizarCliente } from "@/features/clientes/actions";
 import { toast } from "sonner";
@@ -21,12 +24,14 @@ interface ClienteFormModalProps {
   isOpen: boolean;
   onClose: () => void;
   cliente?: ClienteEditData;
+  onCriado?: (cliente: { id: string; nome: string; telefone: string | null }) => void;
 }
 
 export default function ClienteFormModal({
   isOpen,
   onClose,
   cliente,
+  onCriado,
 }: ClienteFormModalProps) {
   const isEdit = !!cliente;
   const router = useRouter();
@@ -70,36 +75,33 @@ export default function ClienteFormModal({
         : await criarCliente(formData);
 
       if (result.success) {
-        toast.success(
-          isEdit
-            ? "Cliente atualizado com sucesso!"
-            : "Cliente criado com sucesso!"
-        );
+        toast.success(isEdit ? "Cadastro atualizado" : "Cliente cadastrado");
         router.refresh();
+        if (result.data?.clienteId) {
+          onCriado?.({ id: String(result.data.clienteId), nome: nome.trim(), telefone: telefone || null });
+        }
         handleClose();
       } else {
-        setError(result.error ?? "Erro ao salvar cliente");
+        setError(result.error ?? SEM_RESPOSTA);
       }
     } catch {
-      setError("Erro inesperado. Tente novamente.");
+      setError(SEM_RESPOSTA);
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleClose = () => {
-    if (!isSubmitting) {
-      if (!isEdit) {
-        setNome("");
-        setCpfCnpj("");
-        setTelefone("");
-        setEmail("");
-        setDataNascimento("");
-        setObservacoes("");
-      }
-      setError(null);
-      onClose();
+    if (!isEdit) {
+      setNome("");
+      setCpfCnpj("");
+      setTelefone("");
+      setEmail("");
+      setDataNascimento("");
+      setObservacoes("");
     }
+    setError(null);
+    onClose();
   };
 
   const inputClasses =
@@ -108,36 +110,12 @@ export default function ClienteFormModal({
   const labelClasses = "block text-xs font-semibold text-text-secondary mb-1.5";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-fade-in"
-        onClick={handleClose}
-      />
-
-      {/* Modal */}
-      <div className="janela relative w-full max-w-lg rounded-2xl bg-surface p-6 shadow-2xl animate-scale-in">
-        {/* Header */}
-        <div className="mb-6 flex items-center justify-between">
-          <h2 className="text-lg font-bold text-text-primary">
-            {isEdit ? "Editar Cliente" : "Novo Cliente"}
-          </h2>
-          <button
-            onClick={handleClose}
-            disabled={isSubmitting}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-text-tertiary transition-colors duration-200 hover:bg-surface-tertiary hover:text-text-secondary disabled:opacity-50"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* Error */}
-        {error && (
-          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            {error}
-          </div>
-        )}
-
+    <Janela
+      titulo={isEdit ? "Editar cliente" : "Novo cliente"}
+      descricao={isEdit ? undefined : "Só nome e CPF ou CNPJ são obrigatórios. O resto pode entrar depois."}
+      onFechar={handleClose}
+      ocupada={isSubmitting}
+    >
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Row 1: Nome + CPF/CNPJ */}
@@ -237,6 +215,8 @@ export default function ClienteFormModal({
             />
           </div>
 
+          <ErroNoFormulario>{error}</ErroNoFormulario>
+
           {/* Actions */}
           <div className="flex items-center justify-end gap-3 pt-2">
             <button
@@ -261,7 +241,6 @@ export default function ClienteFormModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Janela>
   );
 }

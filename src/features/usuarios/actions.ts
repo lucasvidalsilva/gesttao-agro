@@ -13,7 +13,7 @@ import {
 } from "@/features/projetos/validations";
 import { PROJETO_EM_ABERTO } from "@/lib/etapas";
 import type { Prisma } from "@prisma/client";
-import { falha, RegraDescumprida } from "@/lib/regra";
+import { falha, RegraDescumprida, semAcesso } from "@/lib/regra";
 import { z } from "zod";
 
 type ActionResult = {
@@ -25,7 +25,7 @@ type ActionResult = {
 export async function criarUsuario(formData: FormData): Promise<ActionResult> {
   const session = await auth();
   if (!session?.user?.id || session.user.role !== "ADMIN") {
-    return { success: false, error: "Não autorizado" };
+    return { success: false, error: semAcesso(session) };
   }
 
   const raw = {
@@ -48,7 +48,7 @@ export async function criarUsuario(formData: FormData): Promise<ActionResult> {
   });
 
   if (existente) {
-    return { success: false, error: "E-mail já cadastrado" };
+    return { success: false, error: "Já existe uma conta com este e-mail. Procure na lista, inclusive entre as desativadas." };
   }
 
   const admin = supabaseAdmin();
@@ -94,7 +94,7 @@ export async function criarUsuario(formData: FormData): Promise<ActionResult> {
 export async function resetarSenha(formData: FormData): Promise<ActionResult> {
   const session = await auth();
   if (!session?.user?.id || session.user.role !== "ADMIN") {
-    return { success: false, error: "Não autorizado" };
+    return { success: false, error: semAcesso(session) };
   }
 
   const raw = {
@@ -174,11 +174,11 @@ export async function buscarCarteira(userId: string) {
 export async function desativarUsuario(userId: string, destinos: Distribuicao): Promise<ActionResult> {
   const session = await auth();
   if (!session || session.user.role !== "ADMIN") {
-    return { success: false, error: "Não autorizado" };
+    return { success: false, error: semAcesso(session) };
   }
 
   const parsed = distribuicaoSchema.safeParse({ userId, destinos });
-  if (!parsed.success) return { success: false, error: "Dados inválidos" };
+  if (!parsed.success) return { success: false, error: "Algo no pedido veio incompleto. Atualize a página e tente de novo." };
 
   const quemSai = parsed.data.userId;
   if (quemSai === session.user.id) {
@@ -258,9 +258,9 @@ export async function desativarUsuario(userId: string, destinos: Distribuicao): 
 export async function reativarUsuario(userId: string): Promise<ActionResult> {
   const session = await auth();
   if (!session || session.user.role !== "ADMIN") {
-    return { success: false, error: "Não autorizado" };
+    return { success: false, error: semAcesso(session) };
   }
-  if (!z.uuid().safeParse(userId).success) return { success: false, error: "Dados inválidos" };
+  if (!z.uuid().safeParse(userId).success) return { success: false, error: "Algo no pedido veio incompleto. Atualize a página e tente de novo." };
 
   const [voltou] = await prisma.user.updateManyAndReturn({
     where: { id: userId, active: false },
@@ -336,7 +336,7 @@ export async function gerarSegredoMfa(): Promise<
   { success: true; data: SegredoMfa } | { success: false; error: string }
 > {
   const session = await auth();
-  if (!session || session.user.role !== "ADMIN") return { success: false, error: "Não autorizado" };
+  if (!session || session.user.role !== "ADMIN") return { success: false, error: semAcesso(session) };
 
   const atual = await prisma.user.findUnique({ where: { id: session.user.id }, select: { mfaAtivo: true } });
   if (atual?.mfaAtivo) return { success: false, error: "O segundo fator já está ativo" };
@@ -372,7 +372,7 @@ async function conferirCodigo(userId: string, factorId: string, code: string): P
 
 export async function ativarMfa(factorId: string, code: string): Promise<ActionResult> {
   const session = await auth();
-  if (!session || session.user.role !== "ADMIN") return { success: false, error: "Não autorizado" };
+  if (!session || session.user.role !== "ADMIN") return { success: false, error: semAcesso(session) };
 
   const erro = await conferirCodigo(session.user.id, factorId, code);
   if (erro) return { success: false, error: erro };
@@ -392,7 +392,7 @@ export async function ativarMfa(factorId: string, code: string): Promise<ActionR
 
 export async function desativarMfa(code: string): Promise<ActionResult> {
   const session = await auth();
-  if (!session || session.user.role !== "ADMIN") return { success: false, error: "Não autorizado" };
+  if (!session || session.user.role !== "ADMIN") return { success: false, error: semAcesso(session) };
 
   const supabase = await supabaseDaSessao();
   const { data: fatores } = await supabase.auth.mfa.listFactors();

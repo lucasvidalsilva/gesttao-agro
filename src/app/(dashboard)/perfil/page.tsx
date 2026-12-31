@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { avisarErro } from "@/components/ui/Avisos";
 import { Shield, ShieldAlert, ShieldCheck, Key, User, Mail, UserCheck, Loader2 } from "lucide-react";
 import { obterStatusMfa, gerarSegredoMfa, ativarMfa, desativarMfa } from "@/features/usuarios/actions";
 
@@ -30,7 +31,7 @@ export default function PerfilPage() {
       const res = await obterStatusMfa();
       setStatus(res);
     } catch (e) {
-      toast.error("Erro ao carregar informações de segurança.");
+      avisarErro("Não deu para ver a segurança da conta");
     } finally {
       setLoading(false);
     }
@@ -41,13 +42,12 @@ export default function PerfilPage() {
       setActionLoading(true);
       const res = await gerarSegredoMfa();
       if (!res.success) {
-        toast.error(res.error);
+        avisarErro("A configuração não começou", res.error);
         return;
       }
       setSetupData(res.data);
-      toast.success("Segredo MFA gerado! Escaneie o QR Code.");
     } catch {
-      toast.error("Erro ao iniciar configuração do MFA.");
+      avisarErro("A configuração não começou");
     } finally {
       setActionLoading(false);
     }
@@ -61,15 +61,15 @@ export default function PerfilPage() {
       setActionLoading(true);
       const res = await ativarMfa(setupData.factorId, verificationCode);
       if (res.success) {
-        toast.success("Autenticação Multifator (MFA) ativada com sucesso!");
+        toast.success("Segundo fator ativado");
         setSetupData(null);
         setVerificationCode("");
         await carregarStatus();
       } else {
-        toast.error(res.error || "Código inválido. Tente novamente.");
+        avisarErro("O código não foi aceito", res.error);
       }
     } catch (e) {
-      toast.error("Erro ao ativar MFA.");
+      avisarErro("O segundo fator não foi ativado");
     } finally {
       setActionLoading(false);
     }
@@ -83,14 +83,14 @@ export default function PerfilPage() {
       setActionLoading(true);
       const res = await desativarMfa(disableCode);
       if (res.success) {
-        toast.success("Autenticação Multifator (MFA) desativada.");
+        toast.success("Segundo fator desativado");
         setDisableCode("");
         await carregarStatus();
       } else {
-        toast.error(res.error || "Código inválido. Tente novamente.");
+        avisarErro("O código não foi aceito", res.error);
       }
     } catch (e) {
-      toast.error("Erro ao desativar MFA.");
+      avisarErro("O segundo fator não foi desativado");
     } finally {
       setActionLoading(false);
     }

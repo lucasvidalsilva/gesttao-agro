@@ -1,7 +1,7 @@
 'use client';
 
 import { Draggable } from '@hello-pangea/dnd';
-import { Calendar } from 'lucide-react';
+import { Calendar, FileUp } from 'lucide-react';
 import { formatDia } from '@/utils/format';
 
 interface KanbanCardProjeto {
@@ -15,11 +15,13 @@ interface KanbanCardProjeto {
   };
   dataInicio: Date | string;
   createdAt: Date | string;
+  faltam: unknown[];
 }
 
 interface KanbanCardProps {
   projeto: KanbanCardProjeto;
   index: number;
+  podeMover: boolean;
   onClick: () => void;
 }
 
@@ -31,9 +33,9 @@ function getInitials(name: string | null): string {
   return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
 }
 
-export function KanbanCard({ projeto, index, onClick }: KanbanCardProps) {
+export function KanbanCard({ projeto, index, podeMover, onClick }: KanbanCardProps) {
   return (
-    <Draggable draggableId={projeto.id} index={index}>
+    <Draggable draggableId={projeto.id} index={index} isDragDisabled={!podeMover}>
       {(provided, snapshot) => (
         <div
           ref={provided.innerRef}
@@ -43,7 +45,7 @@ export function KanbanCard({ projeto, index, onClick }: KanbanCardProps) {
           onKeyDown={(e) => {
             if (e.key === 'Enter') onClick();
           }}
-          className={`group rounded-xl border bg-surface p-4 transition-all duration-200 cursor-grab active:cursor-grabbing ${
+          className={`group rounded-xl border bg-surface p-4 transition-all duration-200 ${podeMover ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${
             snapshot.isDragging
               ? 'shadow-lg border-brand-300 ring-2 ring-brand-100 rotate-[2deg]'
               : 'shadow-sm border-gray-100 hover:shadow-md hover:border-gray-200'
@@ -58,6 +60,13 @@ export function KanbanCard({ projeto, index, onClick }: KanbanCardProps) {
           <p className="text-xs text-text-secondary mb-3 line-clamp-1">
             {projeto.cliente.nome}
           </p>
+
+          {projeto.faltam.length > 0 && (
+            <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">
+              <FileUp className="h-3.5 w-3.5" />
+              {projeto.faltam.length === 1 ? 'Falta 1 documento' : `Faltam ${projeto.faltam.length} documentos`}
+            </p>
+          )}
 
           {/* Footer: Responsible + Date */}
           <div className="flex items-center justify-between">

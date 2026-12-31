@@ -21,9 +21,10 @@ interface ClienteListItem {
 interface ClientesPageClientProps {
   clientes: ClienteListItem[];
   buscaInicial: string;
+  podeCriar: boolean;
 }
 
-export default function ClientesPageClient({ clientes, buscaInicial }: ClientesPageClientProps) {
+export default function ClientesPageClient({ clientes, buscaInicial, podeCriar }: ClientesPageClientProps) {
   const [search, setSearch] = useState(buscaInicial);
   const [showForm, setShowForm] = useState(false);
 
@@ -42,13 +43,13 @@ export default function ClientesPageClient({ clientes, buscaInicial }: ClientesP
           </div>
         </div>
 
-        <button
+        {podeCriar && <button
           onClick={() => setShowForm(true)}
           className="inline-flex items-center gap-2 rounded-full bg-acao px-5 py-2.5 text-sm font-semibold text-acao-texto transition-all duration-200 hover:bg-acao-forte active:scale-[0.98]"
         >
           <Plus className="h-4 w-4" />
           Novo Cliente
-        </button>
+        </button>}
       </div>
 
       {/* Search */}
@@ -76,9 +77,9 @@ export default function ClientesPageClient({ clientes, buscaInicial }: ClientesP
           <p className="mt-1 text-sm text-text-secondary">
             {search
               ? "Tente buscar com outro termo."
-              : "Clique em \"Novo Cliente\" para adicionar o primeiro."}
+              : podeCriar ? "Cadastre o primeiro para poder abrir um projeto." : "Quando alguém cadastrar, ele aparece aqui."}
           </p>
-          {!search && (
+          {!search && podeCriar && (
             <button
               onClick={() => setShowForm(true)}
               className="mt-4 inline-flex items-center gap-2 rounded-full bg-acao px-4 py-2 text-sm font-medium text-acao-texto transition-colors duration-200 hover:bg-acao-forte"

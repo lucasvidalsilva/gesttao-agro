@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { clientesCompletos, ehAdmin, podeEscrever, projetosVisiveis } from "@/lib/permissoes";
 import { revalidatePath } from "next/cache";
+import { SEM_SESSAO, SO_CONSULTA } from "@/lib/regra";
 import { criarClienteSchema, atualizarClienteSchema } from "@/features/projetos/validations";
 
 type ActionResult = {
@@ -15,11 +16,11 @@ type ActionResult = {
 export async function criarCliente(formData: FormData): Promise<ActionResult> {
   const session = await auth();
   if (!session?.user?.id) {
-    return { success: false, error: "Não autorizado" };
+    return { success: false, error: SEM_SESSAO };
   }
 
   if (!podeEscrever(session.user)) {
-    return { success: false, error: "Acesso negado: Perfil visualizador não possui permissão de escrita" };
+    return { success: false, error: SO_CONSULTA };
   }
 
   const raw = {
@@ -78,11 +79,11 @@ export async function atualizarCliente(
 ): Promise<ActionResult> {
   const session = await auth();
   if (!session?.user?.id) {
-    return { success: false, error: "Não autorizado" };
+    return { success: false, error: SEM_SESSAO };
   }
 
   if (!podeEscrever(session.user)) {
-    return { success: false, error: "Acesso negado: Perfil visualizador não possui permissão de escrita" };
+    return { success: false, error: SO_CONSULTA };
   }
 
   const id = formData.get("id") as string;

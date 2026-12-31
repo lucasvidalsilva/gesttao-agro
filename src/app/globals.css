@@ -295,6 +295,19 @@
   }
 }
 
+@keyframes andar {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+.barra-andando {
+  animation: andar 1.1s ease-in-out infinite;
+}
+
 /* ============================================
    ANIMATION UTILITIES
    ============================================ */
@@ -365,5 +378,11 @@ html {
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+
+  /* Espera precisa continuar visível: aqui ela pulsa, sem se mover. */
+  .animate-spin,
+  .barra-andando {
+    animation: pulse 2s ease-in-out infinite !important;
   }
 }

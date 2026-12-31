@@ -9,12 +9,13 @@ import {
   KeyRound,
   UserX,
   UserCheck,
-  X,
   Loader2,
 } from "lucide-react";
 import { criarUsuario, resetarSenha, reativarUsuario } from "@/features/usuarios/actions";
 import { SENHA_MINIMA } from "@/features/projetos/validations";
 import DesativarModal from "./DesativarModal";
+import { avisarErro, ErroNoFormulario, tentar } from "@/components/ui/Avisos";
+import { Janela } from "@/components/ui/Janela";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -61,11 +62,11 @@ export default function UsuariosClient({
 
   async function handleReativar(userId: string) {
     setLoading(userId);
-    const result = await reativarUsuario(userId);
+    const result = await tentar(reativarUsuario(userId));
     if (result.success) {
       toast.success("Conta reativada");
     } else {
-      toast.error(result.error || "Erro ao reativar a conta");
+      avisarErro("A conta não foi reativada", result.error);
     }
     setLoading(null);
   }
@@ -252,35 +253,20 @@ function CreateUserModal({ onClose }: { onClose: () => void }) {
     setLoading(true);
 
     const formData = new FormData(e.currentTarget);
-    const result = await criarUsuario(formData);
+    const result = await tentar(criarUsuario(formData));
 
     if (result.success) {
-      toast.success("Usuário criado com sucesso");
+      toast.success("Conta criada. Passe o e-mail e a senha para a pessoa.");
       onClose();
     } else {
-      setError(result.error || "Erro ao criar usuário");
+      setError(result.error ?? "");
     }
     setLoading(false);
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div
-        className="absolute inset-0 bg-black/20 backdrop-blur-sm"
-        onClick={onClose}
-      />
-      <div className="relative bg-surface rounded-2xl shadow-2xl border border-gray-100 janela w-full max-w-md mx-4 animate-scale-in">
-        <div className="flex items-center justify-between p-6 border-b border-gray-100">
-          <h2 className="text-lg font-semibold text-gray-900">Novo Usuário</h2>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+    <Janela titulo="Novo usuário" onFechar={onClose} ocupada={loading} largura="max-w-md">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1.5">
               Nome completo
@@ -336,11 +322,7 @@ function CreateUserModal({ onClose }: { onClose: () => void }) {
             </select>
           </div>
 
-          {error && (
-            <p className="text-sm text-red-600 bg-red-50 px-4 py-2 rounded-xl">
-              {error}
-            </p>
-          )}
+          <ErroNoFormulario>{error}</ErroNoFormulario>
 
           <div className="flex gap-3 pt-2">
             <button
@@ -356,15 +338,14 @@ function CreateUserModal({ onClose }: { onClose: () => void }) {
               className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-acao text-acao-texto font-medium hover:bg-acao-forte transition-all disabled:opacity-50"
             >
               {loading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <><Loader2 className="w-4 h-4 animate-spin" /> Criando...</>
               ) : (
-                "Criar Usuário"
+                "Criar usuário"
               )}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Janela>
   );
 }
 
@@ -385,35 +366,20 @@ function ResetPasswordModal({
 
     const formData = new FormData(e.currentTarget);
     formData.append("userId", userId);
-    const result = await resetarSenha(formData);
+    const result = await tentar(resetarSenha(formData));
 
     if (result.success) {
-      toast.success("Senha resetada com sucesso");
+      toast.success("Senha trocada. Passe a nova para a pessoa.");
       onClose();
     } else {
-      setError(result.error || "Erro ao resetar senha");
+      setError(result.error ?? "");
     }
     setLoading(false);
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div
-        className="absolute inset-0 bg-black/20 backdrop-blur-sm"
-        onClick={onClose}
-      />
-      <div className="relative bg-surface rounded-2xl shadow-2xl border border-gray-100 janela w-full max-w-sm mx-4 animate-scale-in">
-        <div className="flex items-center justify-between p-6 border-b border-gray-100">
-          <h2 className="text-lg font-semibold text-gray-900">Resetar Senha</h2>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+    <Janela titulo="Trocar senha" onFechar={onClose} ocupada={loading} largura="max-w-md">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1.5">
               Nova senha
@@ -428,11 +394,7 @@ function ResetPasswordModal({
             />
           </div>
 
-          {error && (
-            <p className="text-sm text-red-600 bg-red-50 px-4 py-2 rounded-xl">
-              {error}
-            </p>
-          )}
+          <ErroNoFormulario>{error}</ErroNoFormulario>
 
           <div className="flex gap-3 pt-2">
             <button
@@ -448,14 +410,13 @@ function ResetPasswordModal({
               className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-acao text-acao-texto font-medium hover:bg-acao-forte transition-all disabled:opacity-50"
             >
               {loading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <><Loader2 className="w-4 h-4 animate-spin" /> Trocando...</>
               ) : (
-                "Resetar"
+                "Trocar senha"
               )}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Janela>
   );
 }

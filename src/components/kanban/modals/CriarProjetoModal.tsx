@@ -1,8 +1,13 @@
 'use client';
 
 import { combina } from '@/lib/texto';
-import { useState, useRef, useEffect, useCallback } from 'react';
-import { X, Loader2, Plus, Calendar } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { format } from 'date-fns';
+import { X, Loader2, Plus, Calendar, UserPlus } from 'lucide-react';
+import ClienteFormModal from '@/components/forms/ClienteFormModal';
+import { ErroNoFormulario, tentar } from '@/components/ui/Avisos';
+import { BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, Janela } from '@/components/ui/Janela';
+import type { DocumentoFaltando } from '@/types';
 import { criarProjeto } from '@/features/projetos/actions';
 import { formatTelefone } from '@/utils/format';
 import { toast } from 'sonner';
@@ -14,46 +19,31 @@ interface ClienteOption {
 }
 
 interface CriarProjetoModalProps {
-  isOpen: boolean;
   onClose: () => void;
-  onSuccess?: (data: { projetoId: string; clienteId?: string; missingDocuments?: any[] }) => void;
+  onSuccess: (
+    projeto: { id: string; nome: string; clienteId: string; etapaId: string; valorProjeto: null },
+    faltam: DocumentoFaltando[]
+  ) => void;
   clientes: ClienteOption[];
 }
 
 export function CriarProjetoModal({
-  isOpen,
   onClose,
   onSuccess,
   clientes,
 }: CriarProjetoModalProps) {
   const [nome, setNome] = useState('');
-  const [clienteId, setClienteId] = useState('');
   const [clienteBusca, setClienteBusca] = useState('');
-  const [clienteSelecionado, setClienteSelecionado] =
-    useState<ClienteOption | null>(null);
+  const [cliente, setCliente] = useState<ClienteOption | null>(null);
   const [showDropdown, setShowDropdown] = useState(false);
-  const [dataInicio, setDataInicio] = useState('');
+  const [cadastrando, setCadastrando] = useState(false);
+  const [dataInicio, setDataInicio] = useState(() => format(new Date(), 'yyyy-MM-dd'));
   const [loading, setLoading] = useState(false);
-  const [erro, setErro] = useState('');
+  const [erro, setErro] = useState<string>();
+  const [falta, setFalta] = useState<{ nome?: string; cliente?: string; dataInicio?: string }>({});
 
   const dropdownRef = useRef<HTMLDivElement>(null);
   const inputClienteRef = useRef<HTMLInputElement>(null);
-
-  const resetForm = useCallback(() => {
-    setNome('');
-    setClienteId('');
-    setClienteBusca('');
-    setClienteSelecionado(null);
-    setShowDropdown(false);
-    setDataInicio('');
-    setErro('');
-  }, []);
-
-  useEffect(() => {
-    if (!isOpen) {
-      resetForm();
-    }
-  }, [isOpen, resetForm]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -68,115 +58,67 @@ export function CriarProjetoModal({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
-
-  if (!isOpen) return null;
-
   const clientesFiltrados = clientes.filter((c) => combina(clienteBusca, [c.nome], [c.telefone]));
 
-  function handleSelecionarCliente(cliente: ClienteOption) {
-    setClienteId(cliente.id);
-    setClienteSelecionado(cliente);
-    setClienteBusca(cliente.nome);
+  function selecionar(escolhido: ClienteOption) {
+    setCliente(escolhido);
+    setClienteBusca(escolhido.nome);
     setShowDropdown(false);
+    setFalta((f) => ({ ...f, cliente: undefined }));
   }
 
   function handleClienteInputChange(value: string) {
     setClienteBusca(value);
     setShowDropdown(true);
-    if (clienteSelecionado && value !== clienteSelecionado.nome) {
-      setClienteId('');
-      setClienteSelecionado(null);
-    }
+    if (value !== cliente?.nome) setCliente(null);
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setErro('');
+    setErro(undefined);
 
-    if (!nome.trim()) {
-      setErro('Informe o nome do projeto');
-      return;
-    }
-    if (!clienteId) {
-      setErro('Selecione um cliente');
-      return;
-    }
-    if (!dataInicio) {
-      setErro('Informe a data de início');
+    const vazios = {
+      nome: nome.trim().length < 3 ? 'Dê um nome com pelo menos 3 letras.' : undefined,
+      cliente: cliente ? undefined : clienteBusca ? 'Clique no cliente na lista para escolher.' : 'Escolha o cliente deste projeto.',
+      dataInicio: dataInicio ? undefined : 'Informe a data de início.',
+    };
+    setFalta(vazios);
+    const primeiro = vazios.nome ? 'projeto-nome' : vazios.cliente ? 'projeto-cliente' : vazios.dataInicio && 'projeto-data-inicio';
+    if (primeiro || !cliente) {
+      document.getElementById(primeiro || 'projeto-cliente')?.focus();
       return;
     }
 
     setLoading(true);
-
     const formData = new FormData();
     formData.set('nome', nome.trim());
-    formData.set('clienteId', clienteId);
+    formData.set('clienteId', cliente.id);
     formData.set('dataInicio', dataInicio);
 
-    const result = await criarProjeto(formData);
-
-    if (result.success) {
-      toast.success('Projeto criado com sucesso!');
-      if (onSuccess && result.data) {
-        onSuccess(result.data as { projetoId: string; clienteId?: string; missingDocuments?: any[] });
-      }
-      onClose();
-    } else {
-      setErro(result.error ?? 'Erro ao criar projeto');
+    const r = await tentar(criarProjeto(formData));
+    if (r.success && r.data?.projetoId) {
+      toast.success('Projeto criado');
+      onSuccess({ id: r.data.projetoId, nome: nome.trim(), clienteId: cliente.id, etapaId: '', valorProjeto: null }, r.data.faltam ?? []);
+      return;
     }
-
+    setErro(r.error);
     setLoading(false);
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-
-      {/* Modal */}
-      <div className="relative z-10 w-full max-w-lg mx-4 animate-in fade-in zoom-in-95 duration-200">
-        <div className="janela rounded-2xl bg-surface shadow-2xl">
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-100">
-                <Plus className="h-5 w-5 text-brand-600" />
-              </div>
-              <div>
-                <h2 className="text-lg font-semibold text-text-primary">
-                  Novo Projeto
-                </h2>
-                <p className="text-sm text-text-tertiary">
-                  Preencha os dados para criar um novo projeto
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-text-tertiary transition-colors hover:bg-gray-100 hover:text-text-primary"
-              aria-label="Fechar"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-
-          {/* Form */}
-          <form onSubmit={handleSubmit} className="px-6 py-5 space-y-5">
+    <>
+      <Janela
+        titulo="Novo projeto"
+        descricao="O projeto começa na primeira etapa do quadro."
+        onFechar={onClose}
+        ocupada={loading}
+        icone={
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-100">
+            <Plus className="h-5 w-5 text-brand-600" />
+          </span>
+        }
+      >
+          <form onSubmit={handleSubmit} noValidate className="space-y-5">
             {/* Nome do Projeto */}
             <div className="space-y-1.5">
               <label
@@ -188,12 +130,15 @@ export function CriarProjetoModal({
               <input
                 id="projeto-nome"
                 type="text"
+                autoFocus
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
                 placeholder="Ex: Financiamento Rural - Fazenda São João"
-                className="h-10 w-full rounded-lg border border-gray-200 bg-surface px-3 text-sm text-text-primary placeholder:text-text-tertiary transition-all duration-200 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
+                aria-invalid={!!falta.nome}
+                className="h-11 w-full rounded-lg border border-gray-200 bg-surface px-3 text-sm text-text-primary placeholder:text-text-tertiary focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100 aria-invalid:border-red-500"
                 disabled={loading}
               />
+              <Falta>{falta.nome}</Falta>
             </div>
 
             {/* Cliente */}
@@ -212,21 +157,21 @@ export function CriarProjetoModal({
                   value={clienteBusca}
                   onChange={(e) => handleClienteInputChange(e.target.value)}
                   onFocus={() => setShowDropdown(true)}
+                  aria-invalid={!!falta.cliente}
                   placeholder="Nome ou telefone"
-                  className={`h-10 w-full rounded-lg border px-3 text-sm text-text-primary placeholder:text-text-tertiary transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-brand-100 ${
-                    clienteSelecionado
+                  className={`h-10 w-full rounded-lg border px-3 text-sm text-text-primary placeholder:text-text-tertiary transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-brand-100 aria-invalid:border-red-500 ${
+                    cliente
                       ? 'border-brand-300 bg-brand-50'
                       : 'border-gray-200 bg-surface focus:border-brand-400'
                   }`}
                   disabled={loading}
                   autoComplete="off"
                 />
-                {clienteSelecionado && (
+                {cliente && (
                   <button
                     type="button"
                     onClick={() => {
-                      setClienteId('');
-                      setClienteSelecionado(null);
+                      setCliente(null);
                       setClienteBusca('');
                       inputClienteRef.current?.focus();
                     }}
@@ -239,18 +184,18 @@ export function CriarProjetoModal({
               </div>
 
               {/* Dropdown */}
-              {showDropdown && !clienteSelecionado && (
-                <div className="absolute z-20 mt-1 max-h-40 w-full overflow-y-auto rounded-lg border border-gray-200 bg-surface shadow-lg">
-                  {clientesFiltrados.length === 0 ? (
-                    <div className="px-4 py-3 text-sm text-text-tertiary">
-                      Nenhum cliente encontrado
+              {showDropdown && !cliente && (
+                <div className="absolute z-20 mt-1 max-h-52 w-full overflow-y-auto rounded-lg border border-gray-200 bg-surface shadow-lg">
+                  {clientesFiltrados.length === 0 && (
+                    <div className="px-4 py-3 text-sm text-text-secondary">
+                      {clientes.length === 0 ? 'Nenhum cliente cadastrado ainda.' : 'Nenhum cliente com esse nome ou telefone.'}
                     </div>
-                  ) : (
-                    clientesFiltrados.map((cliente) => (
+                  )}
+                  {clientesFiltrados.map((cliente) => (
                       <button
                         key={cliente.id}
                         type="button"
-                        onClick={() => handleSelecionarCliente(cliente)}
+                        onClick={() => selecionar(cliente)}
                         className="flex w-full items-center justify-between px-4 py-2.5 text-left transition-colors hover:bg-brand-50"
                       >
                         <div>
@@ -262,10 +207,21 @@ export function CriarProjetoModal({
                           </p>
                         </div>
                       </button>
-                    ))
-                  )}
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowDropdown(false);
+                      setCadastrando(true);
+                    }}
+                    className="sticky bottom-0 flex w-full items-center gap-2 border-t border-border bg-surface px-4 py-3 text-left text-sm font-semibold text-brand-700 hover:bg-brand-50"
+                  >
+                    <UserPlus className="h-4 w-4" />
+                    Cadastrar cliente novo
+                  </button>
                 </div>
               )}
+              <Falta>{falta.cliente}</Falta>
             </div>
 
             {/* Data de Início */}
@@ -283,50 +239,31 @@ export function CriarProjetoModal({
                   type="date"
                   value={dataInicio}
                   onChange={(e) => setDataInicio(e.target.value)}
+                  aria-invalid={!!falta.dataInicio}
                   className="h-10 w-full rounded-lg border border-gray-200 bg-surface pl-10 pr-3 text-sm text-text-primary transition-all duration-200 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
                   disabled={loading}
                 />
               </div>
+              <Falta>{falta.dataInicio}</Falta>
             </div>
 
-            {/* Error */}
-            {erro && (
-              <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3">
-                <p className="text-sm text-red-700">{erro}</p>
-              </div>
-            )}
+            <ErroNoFormulario>{erro}</ErroNoFormulario>
 
-            {/* Actions */}
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={onClose}
-                disabled={loading}
-                className="h-10 rounded-lg border border-gray-200 bg-surface px-5 text-sm font-medium text-text-secondary transition-all duration-200 hover:bg-gray-50 disabled:opacity-50"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                disabled={loading}
-                className="flex h-10 items-center gap-2 rounded-full bg-acao px-5 text-sm font-medium text-acao-texto transition-all duration-200 hover:bg-acao-forte disabled:opacity-50"
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Criando...
-                  </>
-                ) : (
-                  <>
-                    <Plus className="h-4 w-4" />
-                    Criar Projeto
-                  </>
-                )}
+            <div className="flex flex-wrap justify-end gap-3">
+              <button type="button" onClick={onClose} disabled={loading} className={BOTAO_SECUNDARIO}>Cancelar</button>
+              <button type="submit" disabled={loading} className={BOTAO_PRINCIPAL}>
+                {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+                {loading ? 'Criando...' : 'Criar projeto'}
               </button>
             </div>
           </form>
-        </div>
-      </div>
-    </div>
+      </Janela>
+
+      <ClienteFormModal isOpen={cadastrando} onClose={() => setCadastrando(false)} onCriado={selecionar} />
+    </>
   );
+}
+
+function Falta({ children }: { children?: string }) {
+  return children ? <p role="alert" className="text-sm text-red-700">{children}</p> : null;
 }

@@ -17,6 +17,8 @@ export enum TipoEvento {
   OBSERVACAO = "OBSERVACAO",
 }
 
+export type DocumentoFaltando = { id: string; nome: string; descricao: string | null };
+
 export type ProjetoCard = Prisma.ProjetoGetPayload<{
   include: {
     cliente: {
@@ -33,7 +35,7 @@ export type ProjetoCard = Prisma.ProjetoGetPayload<{
       };
     };
   };
-}>;
+}> & { faltam: DocumentoFaltando[] };
 
 export type ClienteComRelacoes = Prisma.ClienteGetPayload<{
   include: {

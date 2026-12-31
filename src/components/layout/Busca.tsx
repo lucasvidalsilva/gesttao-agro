@@ -61,7 +61,7 @@ export function Busca() {
   }
 
   return (
-    <div className="relative min-w-0 max-w-md flex-1">
+    <div data-guia="busca" className="relative min-w-0 max-w-md flex-1">
       <Search className="absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-text-secondary" />
       <input
         type="search"

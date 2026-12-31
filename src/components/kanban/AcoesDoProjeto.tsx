@@ -5,6 +5,7 @@ import { Loader2, Undo2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Etapa } from '@prisma/client';
 import { desfazerMudanca, type buscarProjetoDetalhe } from '@/features/projetos/actions';
+import { avisarErro, tentar } from '@/components/ui/Avisos';
 import { impedimento } from '@/lib/etapas';
 
 type Projeto = NonNullable<Awaited<ReturnType<typeof buscarProjetoDetalhe>>>;
@@ -37,12 +38,9 @@ export function AcoesDoProjeto({
 
   async function confirmar() {
     setSalvando(true);
-    const r = await desfazerMudanca(projeto.id, desfazer!.transicaoId, assume || undefined).catch(() => ({
-      success: false,
-      error: 'Sem resposta do servidor. Confira o projeto antes de repetir.',
-    }));
+    const r = await tentar(desfazerMudanca(projeto.id, desfazer!.transicaoId, assume || undefined));
     if (r.success) toast.success('Mudança desfeita');
-    else toast.error(r.error ?? 'Não foi possível desfazer');
+    else avisarErro('A mudança não foi desfeita', r.error);
     await onDesfeito();
     setSalvando(false);
     setConfirmando(false);

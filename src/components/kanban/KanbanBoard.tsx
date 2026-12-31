@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect, useTransition } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import {
   DragDropContext,
@@ -9,13 +9,15 @@ import {
 import { KanbanColumn } from '@/components/kanban/KanbanColumn';
 import { ProjetoDetailSheet } from '@/components/kanban/ProjetoDetailSheet';
 import { CriarProjetoModal } from '@/components/kanban/modals/CriarProjetoModal';
-import { UploadDocumentosPendentesModal } from '@/components/kanban/modals/UploadDocumentosPendentesModal';
-import { corDaEtapa, impedimento, MOTIVOS_ENCERRAMENTO } from '@/lib/etapas';
+import { EnviarDocumentosModal } from '@/components/kanban/modals/EnviarDocumentosModal';
+import { TransicaoModal } from '@/components/kanban/modals/TransicaoModal';
+import { avisarErro, tentar } from '@/components/ui/Avisos';
+import { corDaEtapa, impedimento } from '@/lib/etapas';
 import { moverCard, reordenarCards } from '@/features/projetos/actions';
 import { toast } from 'sonner';
-import { Plus } from 'lucide-react';
+import { Loader2, Plus } from 'lucide-react';
 import type { Etapa } from '@prisma/client';
-import type { KanbanColumn as KanbanColumnType, ProjetoCard } from '@/types';
+import type { DocumentoFaltando, KanbanColumn as KanbanColumnType, ProjetoCard } from '@/types';
 
 interface ClienteOption {
   id: string;
@@ -30,11 +32,20 @@ interface ColaboradorOption {
   role: string;
 }
 
+type ProjetoParaMover = { id: string; nome: string; clienteId: string; etapaId: string; valorProjeto: number | null };
+
 interface ActiveModal {
-  projetoId: string;
+  projeto: ProjetoParaMover;
   destino: Etapa;
   /** Chegou ao pagamento sem passar pela liberação. */
   pedeValores: boolean;
+}
+
+interface EnvioPendente {
+  projeto: ProjetoParaMover;
+  documentos: DocumentoFaltando[];
+  /** Para onde o projeto ia. Vazio logo depois de criar. */
+  destino?: Etapa;
 }
 
 interface KanbanBoardProps {
@@ -64,6 +75,8 @@ export function KanbanBoard({
   userRole
 }: KanbanBoardProps) {
   const router = useRouter();
+  const podeEscrever = userRole !== 'VISUALIZADOR';
+  const [filtrando, filtrar] = useTransition();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -79,7 +92,7 @@ export function KanbanBoard({
       } else {
         params.delete('collaboratorId');
       }
-      router.push(`${pathname}?${params.toString()}`);
+      filtrar(() => router.push(`${pathname}?${params.toString()}`));
     },
     [router, pathname, searchParams]
   );
@@ -88,10 +101,7 @@ export function KanbanBoard({
     columns.find((c) => c.id === etapaEscolhida) ?? columns.find((c) => c.projetos.length > 0) ?? columns[0];
   const [activeModal, setActiveModal] = useState<ActiveModal | null>(null);
   const [showCriarModal, setShowCriarModal] = useState(false);
-  const [missingDocsModalData, setMissingDocsModalData] = useState<{
-    clienteId: string;
-    documentosPendentes: any[];
-  } | null>(null);
+  const [envio, setEnvio] = useState<EnvioPendente | null>(null);
 
   useEffect(() => {
     setColumns(buildColumns(projetos, etapas));
@@ -113,22 +123,11 @@ export function KanbanBoard({
   );
   const fecharProjeto = useCallback(() => abrirProjeto(null), [abrirProjeto]);
 
-  const mudarEtapa = useCallback(
-    async (projeto: { id: string; etapaId: string; valorProjeto: number | null }, etapaId: string) => {
-      const origem = etapas.find((e) => e.id === projeto.etapaId);
-      const destino = etapas.find((e) => e.id === etapaId);
-      if (!origem || !destino) {
-        toast.error('As etapas mudaram. Atualize a página.');
-        return;
-      }
-      const motivo = impedimento(origem, destino);
-      if (motivo) {
-        toast.error(motivo);
-        return;
-      }
-
+  /** Pede o que a etapa precisa, ou move direto. */
+  const avancar = useCallback(
+    async (projeto: ProjetoParaMover, destino: Etapa) => {
       if (destino.tipo !== 'COMUM') {
-        setActiveModal({ projetoId: projeto.id, destino, pedeValores: projeto.valorProjeto === null });
+        setActiveModal({ projeto, destino, pedeValores: projeto.valorProjeto === null });
         return;
       }
 
@@ -137,18 +136,47 @@ export function KanbanBoard({
         const card = prev.flatMap((c) => c.projetos).find((p) => p.id === projeto.id);
         return prev.map((col) => {
           const outros = col.projetos.filter((p) => p.id !== projeto.id);
-          return { ...col, projetos: card && col.id === etapaId ? [...outros, { ...card, etapaId }] : outros };
+          return { ...col, projetos: card && col.id === destino.id ? [...outros, { ...card, etapaId: destino.id }] : outros };
         });
       });
-      const r = await moverCard(projeto.id, etapaId).catch(() => ({ success: false, error: undefined }));
+      const r = await tentar(moverCard(projeto.id, destino.id));
       if (r.success) {
         toast.success(`Projeto movido para "${destino.nome}"`);
-      } else {
-        toast.error(r.error ?? 'Erro ao mover projeto');
-        setColumns(buildColumns(projetos, etapas));
+        return;
       }
+      setColumns(buildColumns(projetos, etapas));
+      if (r.data?.faltam) setEnvio({ projeto, documentos: r.data.faltam, destino });
+      else avisarErro('O projeto não mudou de etapa', r.error);
     },
     [etapas, projetos]
+  );
+
+  const mudarEtapa = useCallback(
+    async (projeto: ProjetoParaMover, etapaId: string) => {
+      const origem = etapas.find((e) => e.id === projeto.etapaId);
+      const destino = etapas.find((e) => e.id === etapaId);
+      if (!origem || !destino) {
+        avisarErro('As etapas do quadro mudaram', 'O administrador alterou as etapas agora há pouco. Atualize para ver o quadro novo.', {
+          rotulo: 'Atualizar',
+          aoClicar: () => window.location.reload(),
+        });
+        return;
+      }
+      const motivo = impedimento(origem, destino);
+      if (motivo) {
+        avisarErro('Este projeto não pode ir para lá', motivo, { rotulo: 'Abrir projeto', aoClicar: () => abrirProjeto(projeto.id) });
+        return;
+      }
+
+      // Falta documento: abre o envio antes de pedir qualquer outra coisa.
+      const documentos = projetos.find((p) => p.id === projeto.id)?.faltam ?? [];
+      if (documentos.length > 0 && destino.tipo !== 'ENCERRAMENTO') {
+        setEnvio({ projeto, documentos, destino });
+        return;
+      }
+      await avancar(projeto, destino);
+    },
+    [etapas, projetos, avancar, abrirProjeto]
   );
 
   const handleDragEnd = useCallback(
@@ -189,9 +217,9 @@ export function KanbanBoard({
           posicao: idx,
         }));
 
-        const result = await reordenarCards(updates);
+        const result = await tentar(reordenarCards(updates));
         if (!result.success) {
-          toast.error(result.error ?? 'Erro ao reordenar projetos');
+          avisarErro('A ordem não foi salva', result.error);
           setColumns(buildColumns(projetos, etapas));
         }
         return;
@@ -211,16 +239,17 @@ export function KanbanBoard({
     async (formData: FormData) => {
       if (!activeModal) return;
 
-      const result = await moverCard(activeModal.projetoId, activeModal.destino.id, formData).catch(() => ({
-        success: false,
-        error: 'Sem resposta do servidor. Confira o projeto antes de repetir.',
-      }));
+      const { projeto, destino } = activeModal;
+      const result = await tentar(moverCard(projeto.id, destino.id, formData));
 
       if (result.success) {
-        toast.success(`Projeto movido para "${activeModal.destino.nome}"`);
+        toast.success(`Projeto movido para "${destino.nome}"`);
         setActiveModal(null);
+      } else if (result.data?.faltam) {
+        setActiveModal(null);
+        setEnvio({ projeto, documentos: result.data.faltam, destino });
       } else {
-        toast.error(result.error ?? 'Erro ao mover projeto');
+        return result.error;
       }
     },
     [activeModal]
@@ -254,17 +283,19 @@ export function KanbanBoard({
                   </option>
                 ))}
               </select>
+              {filtrando && <Loader2 aria-label="Carregando" className="h-4 w-4 animate-spin text-text-tertiary" />}
             </div>
           )}
 
-          <button
+          {podeEscrever && <button
             type="button"
+            data-guia="novo-projeto"
             onClick={() => setShowCriarModal(true)}
             className="flex h-10 items-center gap-2 rounded-full bg-acao px-5 text-sm font-medium text-acao-texto transition-all duration-200 hover:bg-acao-forte active:scale-[0.98]"
           >
             <Plus className="h-4 w-4" />
             Novo Projeto
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -291,12 +322,13 @@ export function KanbanBoard({
       </div>
 
       <DragDropContext onDragEnd={handleDragEnd}>
-        <div className="flex gap-4 overflow-x-auto pb-4">
+        <div data-guia="quadro" className={`flex gap-4 overflow-x-auto pb-4 transition-opacity ${filtrando ? 'opacity-50' : ''}`}>
           {columns.map((column) => (
             <KanbanColumn
               key={column.id}
               column={column}
               onCardClick={abrirProjeto}
+              podeMover={podeEscrever}
               visivelNoCelular={column.id === etapaNoCelular?.id}
             />
           ))}
@@ -308,7 +340,7 @@ export function KanbanBoard({
           key={projetoAberto}
           projetoId={projetoAberto}
           etapas={etapas}
-          podeEnviar={userRole !== 'VISUALIZADOR'}
+          podeEnviar={podeEscrever}
           onMover={(projeto, etapaId) => {
             fecharProjeto();
             void mudarEtapa(projeto, etapaId);
@@ -317,360 +349,34 @@ export function KanbanBoard({
         />
       )}
 
-      {/* Create Project Modal */}
-      <CriarProjetoModal
-        isOpen={showCriarModal}
-        onClose={() => setShowCriarModal(false)}
-        onSuccess={(data) => {
-          if (data.missingDocuments && data.missingDocuments.length > 0 && data.clienteId) {
-            setMissingDocsModalData({
-              clienteId: data.clienteId,
-              documentosPendentes: data.missingDocuments,
-            });
-          }
-        }}
-        clientes={clientes}
-      />
+      {showCriarModal && (
+        <CriarProjetoModal
+          onClose={() => setShowCriarModal(false)}
+          onSuccess={(projeto, documentos) => {
+            setShowCriarModal(false);
+            if (documentos.length > 0) setEnvio({ projeto, documentos });
+          }}
+          clientes={clientes}
+        />
+      )}
 
-      {/* Upload Pendentes Modal */}
-      {missingDocsModalData && (
-        <UploadDocumentosPendentesModal
-          isOpen={true}
-          onClose={() => setMissingDocsModalData(null)}
-          clienteId={missingDocsModalData.clienteId}
-          documentosPendentes={missingDocsModalData.documentosPendentes}
-          onUploadSuccess={() => {
-            router.refresh();
+      {envio && (
+        <EnviarDocumentosModal
+          projeto={envio.projeto}
+          documentos={envio.documentos}
+          destino={envio.destino?.nome}
+          onEnviado={() => router.refresh()}
+          onFechar={() => setEnvio(null)}
+          onContinuar={() => {
+            setEnvio(null);
+            if (envio.destino) void avancar(envio.projeto, envio.destino);
           }}
         />
       )}
 
-      {/* Transition Modal */}
-      {activeModal && (
-        <TransicaoModalWrapper
-          activeModal={activeModal}
-          onClose={handleModalClose}
-          onSubmit={handleModalSubmit}
-        />
-      )}
+      {activeModal && <TransicaoModal transicao={activeModal} onFechar={handleModalClose} onConfirmar={handleModalSubmit} />}
     </div>
   );
-}
-
-/* ─── Transition Modal Wrapper ─────────────────────────────── */
-
-interface TransicaoModalWrapperProps {
-  activeModal: ActiveModal;
-  onClose: () => void;
-  onSubmit: (formData: FormData) => Promise<void>;
-}
-
-function TransicaoModalWrapper({
-  activeModal,
-  onClose,
-  onSubmit,
-}: TransicaoModalWrapperProps) {
-  const [loading, setLoading] = useState(false);
-
-  const config = useMemo(() => getTransicaoConfig(activeModal), [activeModal]);
-
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setLoading(true);
-    const formData = new FormData(e.currentTarget);
-    await onSubmit(formData);
-    setLoading(false);
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div
-        className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-      <div className="relative z-10 w-full max-w-lg mx-4 animate-in fade-in zoom-in-95 duration-200">
-        <div className="janela rounded-2xl bg-surface shadow-2xl">
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
-            <div className="flex items-center gap-3">
-              <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${config.iconBg}`}>
-                <config.Icon className={`h-5 w-5 ${config.iconColor}`} />
-              </div>
-              <div>
-                <h2 className="text-lg font-semibold text-text-primary">
-                  {config.title}
-                </h2>
-                <p className="text-sm text-text-tertiary">
-                  {config.description}
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-text-tertiary transition-colors hover:bg-gray-100 hover:text-text-primary"
-              aria-label="Fechar"
-            >
-              <XIcon className="h-4 w-4" />
-            </button>
-          </div>
-
-          {/* Form */}
-          <form onSubmit={handleSubmit} className="px-6 py-5 space-y-5">
-            {config.fields.map((field) => (
-              <div key={field.name} className="space-y-1.5">
-                <label
-                  htmlFor={`transicao-${field.name}`}
-                  className="block text-sm font-medium text-text-primary"
-                >
-                  {field.label}{' '}
-                  {field.required && <span className="text-red-500">*</span>}
-                </label>
-                {field.type === 'textarea' ? (
-                  <textarea
-                    id={`transicao-${field.name}`}
-                    name={field.name}
-                    placeholder={field.placeholder}
-                    required={field.required}
-                    rows={3}
-                    className="w-full rounded-lg border border-gray-200 bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-tertiary transition-all duration-200 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100 resize-none"
-                    disabled={loading}
-                  />
-                ) : field.type === 'select' ? (
-                  <select
-                    id={`transicao-${field.name}`}
-                    name={field.name}
-                    required={field.required}
-                    defaultValue=""
-                    className="h-10 w-full rounded-lg border border-gray-200 bg-surface px-3 text-sm text-text-primary focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
-                    disabled={loading}
-                  >
-                    <option value="" disabled>{field.placeholder}</option>
-                    {Object.entries(MOTIVOS_ENCERRAMENTO).map(([id, nome]) => (
-                      <option key={id} value={id}>{nome}</option>
-                    ))}
-                  </select>
-                ) : field.type === 'number' ? (
-                  <input
-                    id={`transicao-${field.name}`}
-                    type="number"
-                    name={field.name}
-                    step="0.01"
-                    min="0"
-                    placeholder={field.placeholder}
-                    required={field.required}
-                    className="h-10 w-full rounded-lg border border-gray-200 bg-surface px-3 text-sm text-text-primary placeholder:text-text-tertiary transition-all duration-200 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
-                    disabled={loading}
-                  />
-                ) : field.type === 'checkbox' ? (
-                  <div className="flex items-center gap-2">
-                    <input
-                      id={`transicao-${field.name}`}
-                      type="checkbox"
-                      name={field.name}
-                      value="true"
-                      required={field.required}
-                      className="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500"
-                      disabled={loading}
-                    />
-                    <span className="text-sm text-text-secondary">
-                      {field.placeholder}
-                    </span>
-                  </div>
-                ) : (
-                  <input
-                    id={`transicao-${field.name}`}
-                    type={field.type}
-                    name={field.name}
-                    placeholder={field.placeholder}
-                    required={field.required}
-                    className="h-10 w-full rounded-lg border border-gray-200 bg-surface px-3 text-sm text-text-primary placeholder:text-text-tertiary transition-all duration-200 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
-                    disabled={loading}
-                  />
-                )}
-              </div>
-            ))}
-
-            {/* Actions */}
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={onClose}
-                disabled={loading}
-                className="h-10 rounded-lg border border-gray-200 bg-surface px-5 text-sm font-medium text-text-secondary transition-all duration-200 hover:bg-gray-50 disabled:opacity-50"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                disabled={loading}
-                className="flex h-10 items-center gap-2 rounded-full bg-acao px-5 text-sm font-medium text-acao-texto transition-all duration-200 hover:bg-acao-forte disabled:opacity-50"
-              >
-                {loading ? (
-                  <>
-                    <LoaderIcon className="h-4 w-4 animate-spin" />
-                    Processando...
-                  </>
-                ) : (
-                  'Confirmar'
-                )}
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ─── Helpers ──────────────────────────────────────────────── */
-
-import {
-  X as XIcon,
-  Loader2 as LoaderIcon,
-  Search,
-  AlertTriangle,
-  CheckCircle2,
-  DollarSign,
-  type LucideIcon,
-} from 'lucide-react';
-
-interface TransicaoField {
-  name: string;
-  label: string;
-  type: string;
-  placeholder: string;
-  required: boolean;
-}
-
-interface TransicaoConfig {
-  title: string;
-  description: string;
-  Icon: LucideIcon;
-  iconBg: string;
-  iconColor: string;
-  fields: TransicaoField[];
-}
-
-const CAMPOS_DE_VALOR: TransicaoField[] = [
-  { name: 'valorProjeto', label: 'Valor do Projeto (R$)', type: 'number', placeholder: '0,00', required: true },
-  { name: 'comissao', label: 'Comissão (R$)', type: 'number', placeholder: '0,00', required: true },
-];
-
-function getTransicaoConfig({ destino, pedeValores }: ActiveModal): TransicaoConfig {
-  const title = `Mover para "${destino.nome}"`;
-  switch (destino.tipo) {
-    case 'ANALISE':
-      return {
-        title,
-        description: 'Informe a data de envio para análise',
-        Icon: Search,
-        iconBg: 'bg-blue-100',
-        iconColor: 'text-blue-600',
-        fields: [
-          {
-            name: 'dataEnvioAnalise',
-            label: 'Data de Envio para Análise',
-            type: 'date',
-            placeholder: '',
-            required: true,
-          },
-        ],
-      };
-    case 'PENDENCIA':
-      return {
-        title,
-        description: 'Preencha os dados da pendência encontrada',
-        Icon: AlertTriangle,
-        iconBg: 'bg-amber-100',
-        iconColor: 'text-amber-600',
-        fields: [
-          {
-            name: 'dataResposta',
-            label: 'Data da Resposta',
-            type: 'date',
-            placeholder: '',
-            required: true,
-          },
-          {
-            name: 'dataOcorrencia',
-            label: 'Data da Ocorrência',
-            type: 'date',
-            placeholder: '',
-            required: true,
-          },
-          {
-            name: 'observacao',
-            label: 'Observação',
-            type: 'textarea',
-            placeholder: 'Descreva a pendência encontrada...',
-            required: true,
-          },
-        ],
-      };
-    case 'LIBERACAO':
-      return {
-        title,
-        description: 'Informe os valores do projeto liberado',
-        Icon: CheckCircle2,
-        iconBg: 'bg-green-100',
-        iconColor: 'text-green-600',
-        fields: CAMPOS_DE_VALOR,
-      };
-    case 'PAGAMENTO':
-      return {
-        title,
-        description: 'Confirme os dados do pagamento',
-        Icon: DollarSign,
-        iconBg: 'bg-emerald-100',
-        iconColor: 'text-emerald-600',
-        fields: [
-          ...(pedeValores ? CAMPOS_DE_VALOR : []),
-          {
-            name: 'dataPagamento',
-            label: 'Data do Pagamento',
-            type: 'date',
-            placeholder: '',
-            required: true,
-          },
-          {
-            name: 'confirmacao',
-            label: 'Confirmação',
-            type: 'checkbox',
-            placeholder: 'Confirmo que o pagamento foi realizado',
-            required: true,
-          },
-        ],
-      };
-    case 'ENCERRAMENTO':
-      return {
-        title,
-        description: 'O projeto sai do andamento. Só o administrador pode desfazer.',
-        Icon: XIcon,
-        iconBg: 'bg-red-100',
-        iconColor: 'text-red-600',
-        fields: [
-          { name: 'motivoEncerramento', label: 'Motivo', type: 'select', placeholder: 'Escolha o motivo', required: true },
-          {
-            name: 'detalheEncerramento',
-            label: 'Detalhes',
-            type: 'textarea',
-            placeholder: 'Obrigatório quando for outro motivo',
-            required: false,
-          },
-        ],
-      };
-    default:
-      return {
-        title,
-        description: 'Confirme a transição do projeto',
-        Icon: CheckCircle2,
-        iconBg: 'bg-gray-100',
-        iconColor: 'text-gray-600',
-        fields: [],
-      };
-  }
 }
 
 export default KanbanBoard;

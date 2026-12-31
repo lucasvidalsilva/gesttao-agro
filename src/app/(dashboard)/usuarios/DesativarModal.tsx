@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, X } from "lucide-react";
+import { ErroNoFormulario, tentar } from "@/components/ui/Avisos";
 import { toast } from "sonner";
 import { buscarCarteira, desativarUsuario } from "@/features/usuarios/actions";
 
@@ -60,13 +61,12 @@ export default function DesativarModal({
   async function confirmar() {
     setErro("");
     setSalvando(true);
-    const r = await desativarUsuario(
-      usuario.id,
-      projetos.map((p) => ({ projetoId: p.id, responsavelId: destinos[p.id] }))
-    ).catch(() => ({
-      success: false,
-      error: "Sem resposta do servidor. Confira a lista de usuários antes de repetir.",
-    }));
+    const r = await tentar(
+      desativarUsuario(
+        usuario.id,
+        projetos.map((p) => ({ projetoId: p.id, responsavelId: destinos[p.id] }))
+      )
+    );
 
     if (r.success) {
       toast.success(`Conta de ${usuario.name} desativada`);
@@ -179,11 +179,7 @@ export default function DesativarModal({
         </div>
 
         <div className="space-y-3 border-t border-gray-100 p-6">
-          {erro && (
-            <p role="alert" className="rounded-xl bg-red-50 px-4 py-2 text-sm text-red-600">
-              {erro}
-            </p>
-          )}
+          <ErroNoFormulario>{erro}</ErroNoFormulario>
           <div className="flex items-center justify-end gap-3">
             {faltam > 0 && !semDestinatario && (
               <span className="mr-auto text-sm text-gray-500">

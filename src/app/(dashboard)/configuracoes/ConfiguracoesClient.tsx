@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import type { Etapa } from "@prisma/client";
+import { avisarErro, confirmar, ErroNoFormulario, tentar } from "@/components/ui/Avisos";
 import { EtapasEditor } from "./EtapasEditor";
 import { Pencil, Plus, Trash2, ShieldCheck, ShieldAlert, Loader2, FileText, Check, X } from "lucide-react";
 import {
@@ -26,58 +27,63 @@ export function ConfiguracoesClient({
   initialTiposDocumentos: TipoDocumento[];
   etapas: Etapa[];
 }) {
-  const [tipos, setTipos] = useState<TipoDocumento[]>(initialTiposDocumentos);
+  const tipos = initialTiposDocumentos;
   const [loading, setLoading] = useState(false);
   const [editando, setEditando] = useState<TipoDocumento | null>(null);
+  const [erro, setErro] = useState<string>();
+  /** Muda para limpar o formulário depois de salvar. */
+  const [versao, setVersao] = useState(0);
+  const [mudando, setMudando] = useState<string | null>(null);
+
+  function editar(tipo: TipoDocumento | null) {
+    setEditando(tipo);
+    setErro(undefined);
+  }
 
   async function handleSalvar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
+    setErro(undefined);
     setLoading(true);
-
-    try {
-      const res = await salvarTipoDocumento(formData, editando?.id);
-      if (res.success) {
-        toast.success(editando ? "Documento alterado" : "Documento adicionado");
-        // Recarregar a página para puxar os dados atualizados
-        window.location.reload();
-      } else {
-        toast.error(res.error || "Erro ao criar");
-      }
-    } catch (err) {
-      toast.error("Erro interno");
-    } finally {
-      setLoading(false);
+    const r = await tentar(salvarTipoDocumento(formData, editando?.id));
+    setLoading(false);
+    if (!r.success) {
+      setErro(r.error);
+      return;
     }
+    toast.success(editando ? "Documento alterado" : "Documento adicionado");
+    setEditando(null);
+    setVersao((v) => v + 1);
   }
 
-  async function handleAlternarStatus(id: string, ativo: boolean) {
-    try {
-      const res = await alternarStatusTipoDocumento(id, ativo);
-      if (res.success) {
-        toast.success(`Tipo de documento ${ativo ? "ativado" : "desativado"}.`);
-        setTipos((prev) => prev.map((t) => (t.id === id ? { ...t, ativo } : t)));
-      } else {
-        toast.error(res.error || "Erro ao alterar status");
-      }
-    } catch (err) {
-      toast.error("Erro interno");
-    }
+  async function handleAlternarStatus(tipo: TipoDocumento, ativo: boolean) {
+    setMudando(tipo.id);
+    const r = await tentar(alternarStatusTipoDocumento(tipo.id, ativo));
+    setMudando(null);
+    if (r.success) toast.success(`"${tipo.nome}" ${ativo ? "voltou para a" : "saiu da"} lista de projetos novos`);
+    else avisarErro("O documento não mudou", r.error);
   }
 
-  async function handleExcluir(id: string) {
-    if (!confirm("Tem certeza que deseja excluir? Esta ação não pode ser desfeita e falhará se já houver documentos enviados com este tipo.")) return;
+  async function handleExcluir(tipo: TipoDocumento) {
+    const sim = await confirmar({
+      titulo: `Excluir "${tipo.nome}"?`,
+      texto: "Ele sai da lista e não aparece mais em projetos novos. Não dá para desfazer.",
+      confirmar: "Excluir documento",
+    });
+    if (!sim) return;
 
-    try {
-      const res = await excluirTipoDocumento(id);
-      if (res.success) {
-        toast.success("Excluído com sucesso.");
-        setTipos((prev) => prev.filter((t) => t.id !== id));
-      } else {
-        toast.error(res.error || "Erro ao excluir");
-      }
-    } catch (err) {
-      toast.error("Erro interno");
+    setMudando(tipo.id);
+    const r = await tentar(excluirTipoDocumento(tipo.id));
+    setMudando(null);
+    if (r.success) {
+      if (editando?.id === tipo.id) editar(null);
+      toast.success(`"${tipo.nome}" excluído`);
+    } else {
+      avisarErro(
+        `"${tipo.nome}" não foi excluído`,
+        r.error,
+        tipo.ativo ? { rotulo: "Desativar", aoClicar: () => void handleAlternarStatus(tipo, false) } : undefined
+      );
     }
   }
 
@@ -101,7 +107,7 @@ export function ConfiguracoesClient({
               <h2 className="text-lg font-bold text-text-primary">{editando ? "Editar documento" : "Novo documento"}</h2>
             </div>
 
-            <form key={editando?.id ?? "novo"} onSubmit={handleSalvar} className="space-y-4">
+            <form key={editando?.id ?? `novo-${versao}`} onSubmit={handleSalvar} className="space-y-4">
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-text-secondary uppercase">Nome do Documento *</label>
                 <input
@@ -136,8 +142,10 @@ export function ConfiguracoesClient({
                 </label>
               </div>
               <p className="text-[11px] text-text-tertiary ml-6 leading-tight">
-                Se marcado, o projeto só sai da etapa inicial depois que este documento for enviado.
+                Se marcado, o projeto só sai da etapa inicial depois que este documento for enviado. Vale também para os projetos que já estão nela.
               </p>
+
+              <ErroNoFormulario>{erro}</ErroNoFormulario>
 
               <button
                 type="submit"
@@ -150,7 +158,7 @@ export function ConfiguracoesClient({
               {editando && (
                 <button
                   type="button"
-                  onClick={() => setEditando(null)}
+                  onClick={() => editar(null)}
                   className="w-full rounded-full border border-border px-4 py-2.5 text-sm font-medium text-text-secondary hover:bg-surface-secondary"
                 >
                   Cancelar
@@ -166,7 +174,7 @@ export function ConfiguracoesClient({
             <div className="flex items-center justify-between border-b border-border p-6 bg-surface-secondary/50">
               <div>
                 <h2 className="text-lg font-bold text-text-primary">Checklist de documentos</h2>
-                <p className="text-xs text-text-tertiary">Todo projeto novo nasce com esta lista. Mudar aqui não altera projetos já criados.</p>
+                <p className="text-xs text-text-tertiary">Todo projeto novo nasce com esta lista.</p>
               </div>
             </div>
 
@@ -203,7 +211,8 @@ export function ConfiguracoesClient({
 
                     <div className="flex shrink-0 items-center gap-2 pl-3">
                       <button
-                        onClick={() => setEditando(tipo)}
+                        onClick={() => editar(tipo)}
+                        disabled={!!mudando}
                         className="flex h-8 w-8 items-center justify-center rounded-lg border border-border text-text-secondary transition-colors hover:bg-surface-tertiary"
                         title="Editar"
                         aria-label={`Editar ${tipo.nome}`}
@@ -211,7 +220,9 @@ export function ConfiguracoesClient({
                         <Pencil className="h-4 w-4" />
                       </button>
                       <button
-                        onClick={() => handleAlternarStatus(tipo.id, !tipo.ativo)}
+                        onClick={() => handleAlternarStatus(tipo, !tipo.ativo)}
+                        disabled={!!mudando}
+                        aria-label={`${tipo.ativo ? "Desativar" : "Ativar"} ${tipo.nome}`}
                         className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
                           tipo.ativo
                             ? "border-amber-200 bg-amber-50 text-amber-600 hover:bg-amber-100"
@@ -219,10 +230,12 @@ export function ConfiguracoesClient({
                         }`}
                         title={tipo.ativo ? "Desativar" : "Ativar"}
                       >
-                        {tipo.ativo ? <X className="h-4 w-4" /> : <Check className="h-4 w-4" />}
+                        {mudando === tipo.id ? <Loader2 className="h-4 w-4 animate-spin" /> : tipo.ativo ? <X className="h-4 w-4" /> : <Check className="h-4 w-4" />}
                       </button>
                       <button
-                        onClick={() => handleExcluir(tipo.id)}
+                        onClick={() => handleExcluir(tipo)}
+                        disabled={!!mudando}
+                        aria-label={`Excluir ${tipo.nome}`}
                         className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 transition-colors hover:bg-red-100"
                         title="Excluir"
                       >

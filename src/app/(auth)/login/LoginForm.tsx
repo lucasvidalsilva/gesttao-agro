@@ -5,6 +5,7 @@ import { confirmarMfa, entrar } from "@/features/sessao/actions";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { Sinal } from "@/components/layout/Marca";
+import { SEM_RESPOSTA } from "@/lib/regra";
 
 const CAMPO =
   "h-12 w-full rounded-xl border border-border-strong bg-surface px-4 text-text-primary placeholder:text-text-tertiary focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 disabled:opacity-60";
@@ -16,6 +17,7 @@ export default function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [abrindo, setAbrindo] = useState(false);
 
   // Estados do MFA
   const [mfaCode, setMfaCode] = useState("");
@@ -34,20 +36,26 @@ export default function LoginForm() {
       if (result.mfa) {
         setShowMfa(true);
       } else if (!result.success) {
-        setError(result.error ?? "Erro ao fazer login. Tente novamente.");
+        setError(result.error ?? SEM_RESPOSTA);
       } else {
-        router.push("/projetos");
-        router.refresh();
+        // Continua carregando até a próxima tela aparecer.
+        setAbrindo(true);
+        router.replace("/projetos");
+        return;
       }
     } catch {
-      setError("Erro ao fazer login. Tente novamente.");
-    } finally {
-      setLoading(false);
+      setError(SEM_RESPOSTA);
     }
+    setLoading(false);
   }
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface lg:flex-row">
+      {loading && (
+        <div aria-hidden="true" className="fixed inset-x-0 top-0 z-10 h-1.5 overflow-hidden bg-brand-100">
+          <div className="barra-andando h-full w-1/3 rounded-full bg-brand-500" />
+        </div>
+      )}
       <div
         className="relative flex h-44 shrink-0 flex-col bg-barra bg-cover bg-[center_38%] p-6 text-white lg:h-auto lg:w-[56%] lg:justify-between lg:bg-center lg:p-12"
         style={{ backgroundImage: "linear-gradient(180deg, rgba(20,50,36,.88), rgba(20,50,36,.12) 45%, rgba(20,50,36,.82)), url(/lavoura-entrada.jpg)" }}
@@ -132,13 +140,15 @@ export default function LoginForm() {
               <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
             )}
 
+            <p role="status" className="sr-only">{abrindo ? "Entrada confirmada. Abrindo seus projetos." : ""}</p>
+
             <button
               type="submit"
               disabled={loading}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-acao font-semibold text-acao-texto hover:bg-acao-forte disabled:opacity-60"
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-acao font-semibold text-acao-texto hover:bg-acao-forte disabled:cursor-default"
             >
-              {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-              {showMfa ? (loading ? "Conferindo..." : "Confirmar") : loading ? "Entrando..." : "Entrar"}
+              {loading && <Loader2 className="h-5 w-5 animate-spin" />}
+              {abrindo ? "Abrindo seus projetos..." : loading ? "Conferindo..." : showMfa ? "Confirmar" : "Entrar"}
             </button>
 
             {showMfa && (

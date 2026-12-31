@@ -13,14 +13,16 @@ import {
   Phone,
   MapPin,
   Download,
-  Trash2,
+  Loader2,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { formatCPFCNPJ, formatTelefone, formatDia, formatData } from "@/utils/format";
 import { corDaEtapa } from "@/lib/etapas";
+import { avisarErro } from "@/components/ui/Avisos";
 import { TAMANHO_MAXIMO_MB } from "@/lib/arquivos";
+import { ACEITOS, enviarArquivo } from "@/lib/envio";
 import ClienteFormModal from "@/components/forms/ClienteFormModal";
 
 interface ProjetoItem {
@@ -79,7 +81,8 @@ function formatFileSize(bytes: number): string {
 export default function ClienteDetailClient({ cliente, tiposDocumentos }: ClienteDetailClientProps) {
   const [showEditForm, setShowEditForm] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
+  // O tipo que está sendo enviado, para o aviso aparecer no botão certo.
+  const [enviando, setEnviando] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
@@ -87,43 +90,24 @@ export default function ClienteDetailClient({ cliente, tiposDocumentos }: Client
     async (files: FileList | null, tipoDocumentoId?: string) => {
       if (!files || files.length === 0) return;
 
-      setIsUploading(true);
+      // Um que falha não impede os outros, e o aviso diz qual foi.
+      const lista = Array.from(files);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      setEnviando(tipoDocumentoId ?? "outros");
+      const erros: string[] = [];
+      for (const file of lista) {
+        const erro = await enviarArquivo(file, { clienteId: cliente.id, tipoDocumentoId });
+        if (erro) erros.push(lista.length > 1 ? `${file.name}: ${erro}` : erro);
+      }
+      setEnviando(null);
 
-      try {
-        for (let i = 0; i < files.length; i++) {
-          const file = files[i];
-          const formData = new FormData();
-          formData.append("file", file);
-          formData.append("clienteId", cliente.id);
-          if (tipoDocumentoId) {
-            formData.append("tipoDocumentoId", tipoDocumentoId);
-          }
-
-          const response = await fetch("/api/upload", {
-            method: "POST",
-            body: formData,
-          });
-
-          if (!response.ok) {
-            const data = await response.json();
-            throw new Error(data.error || "Erro ao enviar arquivo");
-          }
-        }
-
-        toast.success(
-          files.length === 1
-            ? "Documento enviado com sucesso!"
-            : `${files.length} documentos enviados com sucesso!`
-        );
+      const enviados = lista.length - erros.length;
+      if (enviados > 0) {
+        toast.success(enviados === 1 ? "Documento enviado" : `${enviados} documentos enviados`);
         router.refresh();
-      } catch (error) {
-        const message = error instanceof Error ? error.message : "Erro ao enviar documento";
-        toast.error(message);
-      } finally {
-        setIsUploading(false);
-        if (fileInputRef.current) {
-          fileInputRef.current.value = "";
-        }
+      }
+      if (erros.length > 0) {
+        avisarErro(erros.length === 1 ? "Um arquivo não foi enviado" : `${erros.length} arquivos não foram enviados`, erros.join(" "));
       }
     },
     [cliente.id, router]
@@ -359,14 +343,15 @@ export default function ClienteDetailClient({ cliente, tiposDocumentos }: Client
                       <div className="relative">
                         <input
                           type="file"
-                          accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx"
+                          accept={ACEITOS}
                           className="absolute inset-0 opacity-0 cursor-pointer w-full"
+                          disabled={!!enviando}
+                          aria-label={`Enviar ${tipo.nome}`}
                           onChange={(e) => handleFileUpload(e.target.files, tipo.id)}
-                          title="Fazer Upload"
                         />
                         <button className="flex items-center gap-1.5 rounded-full bg-acao px-3 py-1.5 text-xs font-semibold text-acao-texto hover:bg-acao-forte transition-colors">
-                          <Upload className="h-3.5 w-3.5" />
-                          Enviar
+                          {enviando === tipo.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+                          {enviando === tipo.id ? "Enviando..." : "Enviar"}
                         </button>
                       </div>
                     )}
@@ -389,13 +374,13 @@ export default function ClienteDetailClient({ cliente, tiposDocumentos }: Client
             isDragging
               ? "border-brand-400 bg-brand-50"
               : "border-border hover:border-brand-300 hover:bg-brand-50/30"
-          } ${isUploading ? "pointer-events-none opacity-60" : ""}`}
+          } ${enviando ? "pointer-events-none opacity-60" : ""}`}
         >
           <input
             ref={fileInputRef}
             type="file"
             multiple
-            accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx"
+            accept={ACEITOS}
             onChange={(e) => handleFileUpload(e.target.files)}
             className="hidden"
           />
@@ -411,7 +396,7 @@ export default function ClienteDetailClient({ cliente, tiposDocumentos }: Client
             />
           </div>
           <p className="mt-3 text-sm font-medium text-text-primary">
-            {isUploading ? "Enviando..." : "Arraste arquivos aqui ou clique para selecionar"}
+            {enviando === "outros" ? "Enviando..." : "Arraste arquivos aqui ou clique para selecionar"}
           </p>
           <p className="mt-1 text-xs text-text-tertiary">
             PDF, imagens, Word ou Excel — máximo {TAMANHO_MAXIMO_MB} MB por arquivo

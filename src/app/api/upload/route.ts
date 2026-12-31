@@ -6,6 +6,7 @@ import { clientesCompletos, podeEscrever, projetosVisiveis } from "@/lib/permiss
 import { apagarArquivo, guardarArquivo } from "@/lib/storage";
 import { identificarArquivo, TAMANHO_MAXIMO_MB } from "@/lib/arquivos";
 import { dentroDoLimite } from "@/lib/rate-limit";
+import { SEM_SESSAO, SO_CONSULTA } from "@/lib/regra";
 
 function erro(mensagem: string, status: number) {
   return NextResponse.json({ error: mensagem }, { status });
@@ -18,8 +19,8 @@ function campo(formData: FormData, nome: string): string | null {
 
 export async function POST(request: NextRequest) {
   const session = await auth();
-  if (!session) return erro("Não autorizado", 401);
-  if (!podeEscrever(session.user)) return erro("Seu perfil não permite enviar documentos", 403);
+  if (!session) return erro(SEM_SESSAO, 401);
+  if (!podeEscrever(session.user)) return erro(SO_CONSULTA, 403);
 
   if (!(await dentroDoLimite(`upload:${session.user.id}`, { janelaMs: 60_000, maximo: 10 }))) {
     return erro("Limite de 10 envios por minuto. Tente de novo em instantes.", 429);
@@ -76,7 +77,7 @@ export async function POST(request: NextRequest) {
 
   const bytes = new Uint8Array(await file.arrayBuffer());
   const formato = identificarArquivo(file.name, bytes);
-  if (!formato) return erro("Arquivo não aceito. Envie PDF, imagem, Word ou Excel.", 400);
+  if (!formato) return erro("Não conseguimos ler este arquivo. Envie em PDF, imagem (JPG, PNG), Word ou Excel.", 400);
 
   const pasta = projetoId ? `projetos/${projetoId}` : `clientes/${clienteId}`;
   const caminho = `${pasta}/${randomUUID()}.${formato.extensao}`;

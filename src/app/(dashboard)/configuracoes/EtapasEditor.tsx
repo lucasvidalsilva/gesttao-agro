@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { Etapa } from "@prisma/client";
+import { avisarErro, confirmar, ErroNoFormulario, tentar } from "@/components/ui/Avisos";
 import { excluirEtapa, reordenarEtapas, salvarEtapa } from "@/features/etapas/actions";
 import { corDaEtapa, CORES, TIPOS_EDITAVEIS, TIPOS_ETAPA, TIPOS_FIXOS, type TipoEtapa } from "@/lib/etapas";
 
@@ -16,21 +17,29 @@ const icone =
 export function EtapasEditor({ etapas }: { etapas: Etapa[] }) {
   const router = useRouter();
   const [editando, setEditando] = useState<string | null>(null);
+  const [erro, setErro] = useState<string>();
   const [ocupado, iniciar] = useTransition();
 
   const meio = etapas.filter((e) => !TIPOS_FIXOS.includes(e.tipo));
 
-  function executar(acao: () => Promise<{ success: boolean; error?: string }>, aviso: string) {
+  function executar(acao: () => Promise<{ success: boolean; error?: string }>, aviso: string, noFormulario = false) {
+    setErro(undefined);
     iniciar(async () => {
-      const r = await acao().catch(() => ({ success: false, error: "Sem resposta do servidor. Tente de novo." }));
+      const r = await tentar(acao());
       if (!r.success) {
-        toast.error(r.error ?? "Não foi possível salvar");
+        if (noFormulario) setErro(r.error);
+        else avisarErro("As etapas não mudaram", r.error);
         return;
       }
       toast.success(aviso);
       setEditando(null);
       router.refresh();
     });
+  }
+
+  function abrir(id: string | null) {
+    setErro(undefined);
+    setEditando(id);
   }
 
   function mover(i: number, passo: number) {
@@ -49,7 +58,8 @@ export function EtapasEditor({ etapas }: { etapas: Etapa[] }) {
           cor: texto("cor"),
           tipo: (texto("tipo") || undefined) as (typeof TIPOS_EDITAVEIS)[number] | undefined,
         }),
-      id ? "Etapa alterada" : "Etapa criada"
+      id ? "Etapa alterada" : "Etapa criada",
+      true
     );
   }
 
@@ -61,7 +71,7 @@ export function EtapasEditor({ etapas }: { etapas: Etapa[] }) {
           <p className="text-sm text-text-tertiary">As colunas do quadro, na ordem em que aparecem.</p>
         </div>
         <button
-          onClick={() => setEditando("nova")}
+          onClick={() => abrir("nova")}
           disabled={ocupado || editando === "nova"}
           className="flex shrink-0 items-center gap-2 rounded-full bg-acao px-4 py-2.5 text-sm font-semibold text-acao-texto hover:bg-acao-forte disabled:opacity-50"
         >
@@ -76,7 +86,7 @@ export function EtapasEditor({ etapas }: { etapas: Etapa[] }) {
           return (
             <li key={etapa.id} className="px-4 py-3 sm:px-6">
               {editando === etapa.id ? (
-                <Formulario etapa={etapa} ocupado={ocupado} onSalvar={(f) => salvar(f, etapa.id)} onCancelar={() => setEditando(null)} />
+                <Formulario etapa={etapa} ocupado={ocupado} onSalvar={(f) => salvar(f, etapa.id)} erro={erro} onCancelar={() => abrir(null)} />
               ) : (
                 <div className="flex items-center gap-1 sm:gap-3">
                   <span className={`mr-2 h-3 w-3 shrink-0 rounded-full sm:mr-0 ${corDaEtapa(etapa.cor).ponto}`} />
@@ -97,7 +107,7 @@ export function EtapasEditor({ etapas }: { etapas: Etapa[] }) {
                       </button>
                     </>
                   )}
-                  <button className={icone} disabled={ocupado} onClick={() => setEditando(etapa.id)} aria-label={`Editar ${etapa.nome}`}>
+                  <button className={icone} disabled={ocupado} onClick={() => abrir(etapa.id)} aria-label={`Editar ${etapa.nome}`}>
                     <Pencil className="h-4 w-4" />
                   </button>
                   {i >= 0 && (
@@ -105,8 +115,13 @@ export function EtapasEditor({ etapas }: { etapas: Etapa[] }) {
                       className={icone}
                       disabled={ocupado}
                       aria-label={`Excluir ${etapa.nome}`}
-                      onClick={() => {
-                        if (confirm(`Excluir a etapa "${etapa.nome}"?`)) executar(() => excluirEtapa(etapa.id), "Etapa excluída");
+                      onClick={async () => {
+                        const sim = await confirmar({
+                          titulo: `Excluir a etapa "${etapa.nome}"?`,
+                          texto: "A coluna sai do quadro de todo mundo. Só dá certo se ela estiver sem projetos.",
+                          confirmar: "Excluir etapa",
+                        });
+                        if (sim) executar(() => excluirEtapa(etapa.id), "Etapa excluída");
                       }}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -119,7 +134,7 @@ export function EtapasEditor({ etapas }: { etapas: Etapa[] }) {
         })}
         {editando === "nova" && (
           <li className="px-4 py-4 sm:px-6">
-            <Formulario ocupado={ocupado} onSalvar={(f) => salvar(f)} onCancelar={() => setEditando(null)} />
+            <Formulario ocupado={ocupado} onSalvar={(f) => salvar(f)} erro={erro} onCancelar={() => abrir(null)} />
           </li>
         )}
       </ul>
@@ -130,11 +145,13 @@ export function EtapasEditor({ etapas }: { etapas: Etapa[] }) {
 function Formulario({
   etapa,
   ocupado,
+  erro,
   onSalvar,
   onCancelar,
 }: {
   etapa?: Etapa;
   ocupado: boolean;
+  erro?: string;
   onSalvar: (form: FormData) => void;
   onCancelar: () => void;
 }) {
@@ -180,6 +197,9 @@ function Formulario({
           {ocupado && <Loader2 className="h-4 w-4 animate-spin" />}
           Salvar
         </button>
+      </div>
+      <div className="empty:hidden sm:col-span-full">
+        <ErroNoFormulario>{erro}</ErroNoFormulario>
       </div>
     </form>
   );

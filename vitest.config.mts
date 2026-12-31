@@ -11,7 +11,7 @@ export default defineConfig({
   },
   test: {
     include: ["tests/**/*.test.ts"],
-    globalSetup: "tests/preparar.ts",
+    globalSetup: "tests/preparar.mts",
     // Os arquivos dividem o mesmo banco.
     fileParallelism: false,
     testTimeout: 15_000,

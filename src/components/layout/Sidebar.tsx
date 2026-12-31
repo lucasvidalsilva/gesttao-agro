@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import Link from "next/link";
+import { useEffect, useRef, useTransition } from "react";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { Kanban, LayoutDashboard, LogOut, Settings, User, UserCog, Users, X } from "lucide-react";
+import { CircleHelp, Kanban, LayoutDashboard, Loader2, LogOut, Settings, User, UserCog, Users, X } from "lucide-react";
 import { Sinal } from "@/components/layout/Marca";
 import { sair } from "@/features/sessao/actions";
 import type { Tema } from "@/lib/tema";
@@ -31,11 +31,20 @@ interface SidebarProps {
   onFechar: () => void;
   tema: Tema;
   onTrocarTema: (tema: Tema) => void;
+  onReverGuia: () => void;
+}
+
+/** Vira um giro enquanto a tela clicada não chega. */
+function Icone({ icone: Desenho, ativo }: { icone: typeof User; ativo: boolean }) {
+  const { pending } = useLinkStatus();
+  if (pending) return <Loader2 aria-label="Carregando" className="h-5 w-5 shrink-0 animate-spin text-acao" />;
+  return <Desenho className={`h-5 w-5 shrink-0 ${ativo ? "text-acao" : ""}`} strokeWidth={1.7} />;
 }
 
 /** Fixo no computador. No celular, abre por cima da tela. */
-export function Sidebar({ userRole, aberto, onFechar, tema, onTrocarTema }: SidebarProps) {
+export function Sidebar({ userRole, aberto, onFechar, tema, onTrocarTema, onReverGuia }: SidebarProps) {
   const pathname = usePathname();
+  const [saindo, iniciarSaida] = useTransition();
   const fechar = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -47,11 +56,12 @@ export function Sidebar({ userRole, aberto, onFechar, tema, onTrocarTema }: Side
   }, [aberto, onFechar]);
 
   const lista = (itens: typeof MENU) =>
-    itens.map(({ label, href, icon: Icon }) => {
+    itens.map(({ label, href, icon }) => {
       const ativo = pathname.startsWith(href);
       return (
         <Link
           key={href}
+          data-guia={href}
           href={href}
           onClick={onFechar}
           aria-current={ativo ? "page" : undefined}
@@ -59,7 +69,7 @@ export function Sidebar({ userRole, aberto, onFechar, tema, onTrocarTema }: Side
             ativo ? "bg-white/10 font-semibold text-white" : "font-medium text-barra-texto hover:bg-white/5 hover:text-white"
           }`}
         >
-          <Icon className={`h-5 w-5 shrink-0 ${ativo ? "text-acao" : ""}`} strokeWidth={1.7} />
+          <Icone icone={icon} ativo={ativo} />
           {label}
         </Link>
       );
@@ -93,6 +103,15 @@ export function Sidebar({ userRole, aberto, onFechar, tema, onTrocarTema }: Side
         </nav>
 
         <div className="space-y-2 pt-3">
+          <button
+            type="button"
+            data-guia="rever-guia"
+            onClick={onReverGuia}
+            className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3.5 text-[15px] font-medium hover:bg-white/5 hover:text-white"
+          >
+            <CircleHelp className="h-5 w-5 shrink-0" strokeWidth={1.7} />
+            Como usar
+          </button>
           <div role="group" aria-label="Fundo da tela" className="grid grid-cols-2 rounded-full bg-white/10 p-1">
             {TEMAS.map((t) => (
               <button
@@ -108,11 +127,12 @@ export function Sidebar({ userRole, aberto, onFechar, tema, onTrocarTema }: Side
           </div>
           <button
             type="button"
-            onClick={() => sair()}
+            disabled={saindo}
+            onClick={() => iniciarSaida(() => sair())}
             className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3.5 text-[15px] font-medium hover:bg-white/5 hover:text-white"
           >
-            <LogOut className="h-5 w-5 shrink-0" strokeWidth={1.7} />
-            Sair
+            {saindo ? <Loader2 className="h-5 w-5 shrink-0 animate-spin" /> : <LogOut className="h-5 w-5 shrink-0" strokeWidth={1.7} />}
+            {saindo ? "Saindo..." : "Sair"}
           </button>
         </div>
       </aside>

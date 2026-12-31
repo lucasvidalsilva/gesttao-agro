@@ -8,11 +8,12 @@ import type { KanbanColumn as KanbanColumnType } from '@/types';
 interface KanbanColumnProps {
   column: KanbanColumnType;
   onCardClick: (projetoId: string) => void;
+  podeMover: boolean;
   /** No celular aparece uma etapa por vez. */
   visivelNoCelular: boolean;
 }
 
-export function KanbanColumn({ column, onCardClick, visivelNoCelular }: KanbanColumnProps) {
+export function KanbanColumn({ column, onCardClick, podeMover, visivelNoCelular }: KanbanColumnProps) {
   const cor = corDaEtapa(column.cor);
 
   return (
@@ -59,6 +60,7 @@ export function KanbanColumn({ column, onCardClick, visivelNoCelular }: KanbanCo
                 key={projeto.id}
                 projeto={projeto}
                 index={index}
+                podeMover={podeMover}
                 onClick={() => onCardClick(projeto.id)}
               />
             ))}

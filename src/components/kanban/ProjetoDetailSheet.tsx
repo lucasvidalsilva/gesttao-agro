@@ -32,7 +32,7 @@ interface ProjetoDetailSheetProps {
   projetoId: string;
   etapas: Etapa[];
   podeEnviar: boolean;
-  onMover: (projeto: { id: string; etapaId: string; valorProjeto: number | null }, etapaId: string) => void;
+  onMover: (projeto: NonNullable<ProjetoDetalhe>, etapaId: string) => void;
   onClose: () => void;
 }
 

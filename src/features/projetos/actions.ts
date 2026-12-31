@@ -5,25 +5,25 @@ import { auth } from "@/auth";
 import { ehAdmin, podeEscrever, projetosVisiveis } from "@/lib/permissoes";
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
-import { ProjetoCard } from "@/types";
+import type { DocumentoFaltando, ProjetoCard } from "@/types";
 import { camposDaEtapa, criarProjetoSchema, pagamentoComValores, reordenarSchema } from "./validations";
 import { impedimento, nomeDoMotivo } from "@/lib/etapas";
-import { falha, RegraDescumprida } from "@/lib/regra";
+import { falha, RegraDescumprida, SEM_SESSAO, SO_CONSULTA, semAcesso } from "@/lib/regra";
 
 type ActionResult = {
   success: boolean;
   error?: string;
-  data?: Record<string, unknown>;
+  data?: { projetoId?: string; faltam?: DocumentoFaltando[] };
 };
 
 export async function criarProjeto(formData: FormData): Promise<ActionResult> {
   const session = await auth();
   if (!session?.user?.id) {
-    return { success: false, error: "Não autorizado" };
+    return { success: false, error: SEM_SESSAO };
   }
 
   if (!podeEscrever(session.user)) {
-    return { success: false, error: "Acesso negado: Perfil visualizador não possui permissão de escrita" };
+    return { success: false, error: SO_CONSULTA };
   }
 
   const raw = {
@@ -85,13 +85,13 @@ export async function criarProjeto(formData: FormData): Promise<ActionResult> {
   });
 
   if (!projeto) {
-    return { success: false, error: "Não autorizado" };
+    return { success: false, error: SEM_SESSAO };
   }
 
-  const missingDocuments = await documentosFaltando(prisma, { id: projeto.id, clienteId: parsed.data.clienteId });
+  const faltam = (await documentosFaltando(prisma, [projeto])).get(projeto.id);
 
   revalidatePath("/projetos");
-  return { success: true, data: { projetoId: projeto.id, missingDocuments, clienteId: parsed.data.clienteId } };
+  return { success: true, data: { projetoId: projeto.id, faltam } };
 }
 
 async function proximaPosicao(tx: Prisma.TransactionClient, etapaId: string) {
@@ -99,22 +99,38 @@ async function proximaPosicao(tx: Prisma.TransactionClient, etapaId: string) {
   return (_max.posicao ?? -1) + 1;
 }
 
-/** Tipos obrigatórios que ainda não chegaram, nem pelo cadastro do cliente nem pelo checklist do projeto. */
-function documentosFaltando(tx: Prisma.TransactionClient, projeto: { id: string; clienteId: string }) {
-  return tx.tipoDocumento.findMany({
-    where: {
-      ativo: true,
-      obrigatorio: true,
-      documentos: { none: { OR: [{ clienteId: projeto.clienteId }, { projetoId: projeto.id }] } },
-    },
+/** Obrigatórios que ainda não chegaram, nem pelo cadastro do cliente nem pelo checklist do projeto. */
+async function documentosFaltando(tx: Prisma.TransactionClient, projetos: { id: string; clienteId: string }[]) {
+  const tipos = await tx.tipoDocumento.findMany({
+    where: { ativo: true, obrigatorio: true },
+    select: { id: true, nome: true, descricao: true },
+    orderBy: { createdAt: "asc" },
   });
+  const enviados = await tx.documentoUpload.findMany({
+    where: {
+      tipoDocumentoId: { in: tipos.map((t) => t.id) },
+      OR: [{ projetoId: { in: projetos.map((p) => p.id) } }, { clienteId: { in: projetos.map((p) => p.clienteId) } }],
+    },
+    select: { tipoDocumentoId: true, projetoId: true, clienteId: true },
+  });
+  const chegou = new Set(enviados.map((d) => `${d.projetoId ?? d.clienteId} ${d.tipoDocumentoId}`));
+  return new Map(
+    projetos.map((p) => [p.id, tipos.filter((t) => !chegou.has(`${p.id} ${t.id}`) && !chegou.has(`${p.clienteId} ${t.id}`))])
+  );
+}
+
+/** Leva a lista para a tela abrir o envio em vez de só recusar. */
+class FaltamDocumentos extends RegraDescumprida {
+  constructor(readonly faltam: DocumentoFaltando[]) {
+    super(`Antes de mudar de etapa, envie: ${faltam.map((d) => d.nome).join(", ")}`);
+  }
 }
 
 export async function moverCard(projetoId: string, etapaId: string, formData?: FormData): Promise<ActionResult> {
   const session = await auth();
-  if (!session) return { success: false, error: "Não autorizado" };
+  if (!session) return { success: false, error: SEM_SESSAO };
   if (!podeEscrever(session.user)) {
-    return { success: false, error: "Acesso negado: Perfil visualizador não possui permissão de escrita" };
+    return { success: false, error: SO_CONSULTA };
   }
 
   try {
@@ -136,10 +152,8 @@ export async function moverCard(projetoId: string, etapaId: string, formData?: F
       if (motivo) throw new RegraDescumprida(motivo);
 
       if (projeto.etapa.tipo === "INICIAL" && destino.tipo !== "ENCERRAMENTO") {
-        const faltam = await documentosFaltando(tx, projeto);
-        if (faltam.length > 0) {
-          throw new RegraDescumprida(`Documentos obrigatórios do cliente pendentes: ${faltam.map((d) => d.nome).join(", ")}`);
-        }
+        const faltam = (await documentosFaltando(tx, [projeto])).get(projeto.id)!;
+        if (faltam.length > 0) throw new FaltamDocumentos(faltam);
       }
 
       const { dados, registro } = lerCampos(destino.tipo, projeto, formData);
@@ -172,7 +186,7 @@ export async function moverCard(projetoId: string, etapaId: string, formData?: F
       });
     });
   } catch (e) {
-    return falha(e, "mover projeto");
+    return { ...falha(e, "mover projeto"), ...(e instanceof FaltamDocumentos && { data: { faltam: e.faltam } }) };
   }
 
   revalidatePath("/projetos");
@@ -226,7 +240,7 @@ export async function desfazerMudanca(
   novoResponsavelId?: string
 ): Promise<ActionResult> {
   const session = await auth();
-  if (!session || !ehAdmin(session.user)) return { success: false, error: "Não autorizado" };
+  if (!session || !ehAdmin(session.user)) return { success: false, error: semAcesso(session) };
 
   try {
     await prisma.$transaction(async (tx) => {
@@ -316,11 +330,14 @@ export async function buscarProjetos(filtros?: {
     include: {
       cliente: { select: { id: true, nome: true } },
       responsavel: { select: { id: true, name: true, email: true } },
+      etapa: { select: { tipo: true } },
     },
     orderBy: { posicao: "asc" },
   });
 
-  return projetos satisfies ProjetoCard[];
+  // Só segura quem está no começo, então só esses precisam da conta.
+  const faltam = await documentosFaltando(prisma, projetos.filter((p) => p.etapa.tipo === "INICIAL"));
+  return projetos.map(({ etapa: _, ...p }): ProjetoCard => ({ ...p, faltam: faltam.get(p.id) ?? [] }));
 }
 
 export async function buscarProjetoDetalhe(projetoId: string) {
@@ -386,16 +403,16 @@ export async function reordenarCards(
 ): Promise<ActionResult> {
   const session = await auth();
   if (!session?.user?.id) {
-    return { success: false, error: "Não autorizado" };
+    return { success: false, error: SEM_SESSAO };
   }
 
   if (!podeEscrever(session.user)) {
-    return { success: false, error: "Acesso negado: Perfil visualizador não possui permissão de escrita" };
+    return { success: false, error: SO_CONSULTA };
   }
 
   const parsed = reordenarSchema.safeParse(updates);
   if (!parsed.success) {
-    return { success: false, error: "Dados inválidos" };
+    return { success: false, error: "Algo no pedido veio incompleto. Atualize a página e tente de novo." };
   }
 
   const ids = new Set(parsed.data.map((u) => u.id));

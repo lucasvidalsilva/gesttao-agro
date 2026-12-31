@@ -15,7 +15,7 @@ const credenciais = z.object({
 });
 const codigoMfa = z.string().regex(/^\d{6}$/);
 
-const INVALIDO = "E-mail ou senha inválidos.";
+const INVALIDO = "E-mail ou senha não conferem. Confira os dois ou peça uma senha nova ao administrador.";
 const MUITAS = "Muitas tentativas. Aguarde um minuto e tente de novo.";
 
 async function registrarEntrada(userId: string, nome: string) {
@@ -52,7 +52,7 @@ export async function entrar(entrada: { email: string; senha: string }): Promise
 
 export async function confirmarMfa(codigo: string): Promise<Resultado> {
   const code = codigoMfa.safeParse(codigo);
-  if (!code.success) return { success: false, error: "Código inválido." };
+  if (!code.success) return { success: false, error: "O código não confere. Use o que está aparecendo agora no aplicativo." };
 
   const supabase = await supabaseDaSessao();
   const { data } = await supabase.auth.getClaims();
@@ -67,7 +67,7 @@ export async function confirmarMfa(codigo: string): Promise<Resultado> {
   if (!fator) return { success: false, error: "Segundo fator não encontrado. Fale com o administrador." };
 
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: fator.id, code: code.data });
-  if (error) return { success: false, error: "Código inválido." };
+  if (error) return { success: false, error: "O código não confere. Use o que está aparecendo agora no aplicativo." };
 
   const usuario = await prisma.user.findUnique({ where: { id } });
   if (!usuario?.active) return { success: false, error: INVALIDO };

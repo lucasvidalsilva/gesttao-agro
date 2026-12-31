@@ -7,7 +7,7 @@ import { auth } from "@/auth";
 import { CORES, ehFinal, TIPOS_EDITAVEIS, TIPOS_FIXOS } from "@/lib/etapas";
 import { ehAdmin } from "@/lib/permissoes";
 import { prisma } from "@/lib/prisma";
-import { falha, RegraDescumprida } from "@/lib/regra";
+import { falha, RegraDescumprida, semAcesso } from "@/lib/regra";
 
 type Resultado = { success: boolean; error?: string };
 
@@ -39,7 +39,7 @@ async function comoAdmin(
   fazer: (tx: Prisma.TransactionClient) => Promise<string>
 ): Promise<Resultado> {
   const session = await auth();
-  if (!session || !ehAdmin(session.user)) return { success: false, error: "Não autorizado" };
+  if (!session || !ehAdmin(session.user)) return { success: false, error: semAcesso(session) };
   try {
     await prisma.$transaction(async (tx) => {
       // Uma edição de etapas por vez: ordem, limite e nome repetido dependem do conjunto.
@@ -94,7 +94,7 @@ export async function excluirEtapa(id: string): Promise<Resultado> {
     if (TIPOS_FIXOS.includes(etapa.tipo)) throw new RegraDescumprida("Esta etapa é fixa e não pode ser excluída");
     const n = etapa._count.projetos;
     if (n > 0) {
-      throw new RegraDescumprida(`Só dá para excluir etapa vazia. "${etapa.nome}" tem ${n} projeto${n > 1 ? "s" : ""}.`);
+      throw new RegraDescumprida(`"${etapa.nome}" ainda tem ${n} projeto${n > 1 ? "s" : ""}. Mova ${n > 1 ? "eles" : "ele"} para outra etapa e tente de novo.`);
     }
     await tx.etapa.delete({ where: { id: etapa.id } });
     return `Etapa "${etapa.nome}" excluída`;
@@ -104,7 +104,7 @@ export async function excluirEtapa(id: string): Promise<Resultado> {
 /** Recebe só as etapas do meio, na ordem nova. Começo e encerramento não saem do lugar. */
 export async function reordenarEtapas(ids: string[]): Promise<Resultado> {
   const parsed = z.array(z.string()).max(LIMITE).safeParse(ids);
-  if (!parsed.success) return { success: false, error: "Dados inválidos" };
+  if (!parsed.success) return { success: false, error: "Algo no pedido veio incompleto. Atualize a página e tente de novo." };
 
   return comoAdmin("reordenar etapas", async (tx) => {
     const meio = await tx.etapa.findMany({ where: { tipo: { notIn: TIPOS_FIXOS } }, select: { id: true } });

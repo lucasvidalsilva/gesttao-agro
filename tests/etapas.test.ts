@@ -72,7 +72,7 @@ describe("mudar de etapa", () => {
   });
 
   it("pagamento sem liberação antes exige os valores", async () => {
-    expect((await mover("PAGO", PAGO)).error).toContain("Valor");
+    expect((await mover("PAGO", PAGO)).error).toContain("valor do projeto");
     expect(await mover("PAGO", { ...PAGO, ...LIBERADO })).toEqual({ success: true });
   });
 
@@ -145,7 +145,7 @@ describe("desfazer", () => {
     await mover("EM_ANALISE", ANALISE);
     expect((await detalhe()).desfazer).toBeNull();
     const vista = (await prisma.transicaoKanban.findFirstOrThrow()).id;
-    expect((await desfazerMudanca(p, vista)).error).toBe("Não autorizado");
+    expect((await desfazerMudanca(p, vista)).error).toBe("Só o administrador pode fazer isso.");
     await mover("LIBERADO", LIBERADO);
     entrarComo("admin");
     expect((await desfazerMudanca(p, vista)).error).toContain("mudou");

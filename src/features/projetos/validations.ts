@@ -5,39 +5,39 @@ export const SENHA_MINIMA = 10;
 export const criarProjetoSchema = z.object({
   nome: z
     .string()
-    .min(3, "Nome do projeto deve ter no mínimo 3 caracteres")
+    .min(3, "Dê um nome com pelo menos 3 letras")
     .max(200, "Nome do projeto deve ter no máximo 200 caracteres"),
-  clienteId: z.string().min(1, "Selecione um cliente"),
-  dataInicio: z.string().min(1, "Data de início é obrigatória"),
+  clienteId: z.string().min(1, "Escolha um cliente da lista"),
+  dataInicio: z.string().min(1, "Informe a data de início"),
 });
 
 const dia = (mensagem: string) => z.iso.date(mensagem);
-const valorProjeto = z.coerce.number("Valor do projeto é obrigatório").positive("Valor deve ser positivo");
-const comissao = z.coerce.number("Comissão é obrigatória").min(0, "Comissão não pode ser negativa");
+const valorProjeto = z.coerce.number("Informe o valor do projeto").positive("O valor do projeto precisa ser maior que zero");
+const comissao = z.coerce.number("Informe a comissão. Se não houver, use 0").min(0, "A comissão não pode ser menor que zero");
 
 /** O que cada tipo de etapa pede ao receber um projeto. */
 export const camposDaEtapa = {
-  ANALISE: z.object({ dataEnvioAnalise: dia("Data de envio para análise é obrigatória") }),
+  ANALISE: z.object({ dataEnvioAnalise: dia("Informe a data de envio para análise") }),
   PENDENCIA: z.object({
-    dataResposta: dia("Data da resposta é obrigatória"),
-    dataOcorrencia: dia("Data da ocorrência é obrigatória"),
+    dataResposta: dia("Informe a data da resposta"),
+    dataOcorrencia: dia("Informe a data da ocorrência"),
     observacao: z
       .string("Descreva a pendência")
       .trim()
-      .min(5, "Observação deve ter no mínimo 5 caracteres")
+      .min(5, "Descreva a pendência com pelo menos 5 letras")
       .max(2000, "Observação deve ter no máximo 2000 caracteres"),
   }),
   LIBERACAO: z.object({ valorProjeto, comissao }),
   PAGAMENTO: z.object({
-    dataPagamento: dia("Data de pagamento é obrigatória"),
-    confirmacao: z.literal("true", "Confirme o pagamento"),
+    dataPagamento: dia("Informe a data do pagamento"),
+    confirmacao: z.literal("true", "Marque que o pagamento foi realizado"),
   }),
   ENCERRAMENTO: z
     .object({
       motivoEncerramento: z.enum(["NEGADO", "DESISTENCIA", "OUTRO"], "Escolha o motivo"),
       detalheEncerramento: z.string().trim().max(2000, "O detalhe pode ter até 2000 caracteres").optional(),
     })
-    .refine((d) => d.motivoEncerramento !== "OUTRO" || (d.detalheEncerramento?.length ?? 0) >= 5, "Explique o motivo do encerramento"),
+    .refine((d) => d.motivoEncerramento !== "OUTRO" || (d.detalheEncerramento?.length ?? 0) >= 5, "Conte em Detalhes qual foi o motivo"),
 };
 
 /** Projeto que chega ao pagamento sem passar pela liberação ainda precisa dos valores. */
@@ -53,9 +53,9 @@ export const criarClienteSchema = z.object({
     .string()
     .min(3, "Nome deve ter no mínimo 3 caracteres")
     .max(200, "Nome deve ter no máximo 200 caracteres"),
-  cpfCnpj: z.string().regex(/^(\d{11}|\d{14})$/, "CPF/CNPJ inválido"),
+  cpfCnpj: z.string().regex(/^(\d{11}|\d{14})$/, "Confira o CPF ou CNPJ: são 11 ou 14 números"),
   telefone: z.string().optional(),
-  email: z.string().email("E-mail inválido").optional().or(z.literal("")),
+  email: z.string().email("Confira o e-mail. Exemplo: nome@empresa.com").optional().or(z.literal("")),
   dataNascimento: z.string().optional(),
   observacoes: z.string().max(2000).optional(),
 });
@@ -69,7 +69,7 @@ export const criarUsuarioSchema = z.object({
     .string()
     .min(3, "Nome deve ter no mínimo 3 caracteres")
     .max(100, "Nome deve ter no máximo 100 caracteres"),
-  email: z.string().trim().toLowerCase().email("E-mail inválido"),
+  email: z.string().trim().toLowerCase().email("Confira o e-mail. Exemplo: nome@empresa.com"),
   password: z
     .string()
     .min(SENHA_MINIMA, `Senha deve ter no mínimo ${SENHA_MINIMA} caracteres`)

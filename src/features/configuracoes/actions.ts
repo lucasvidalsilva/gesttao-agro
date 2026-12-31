@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { revalidatePath } from "next/cache";
+import { semAcesso } from "@/lib/regra";
 
 type ActionResult = {
   success: boolean;
@@ -25,7 +26,7 @@ export async function buscarTiposDocumento() {
 export async function salvarTipoDocumento(formData: FormData, id?: string): Promise<ActionResult> {
   const session = await auth();
   if (!session?.user?.id || session.user.role !== "ADMIN") {
-    return { success: false, error: "Não autorizado" };
+    return { success: false, error: semAcesso(session) };
   }
   
   const nome = formData.get("nome") as string;
@@ -33,7 +34,7 @@ export async function salvarTipoDocumento(formData: FormData, id?: string): Prom
   const obrigatorio = formData.get("obrigatorio") === "on" || formData.get("obrigatorio") === "true";
   
   if (!nome || nome.trim() === "") {
-    return { success: false, error: "Nome é obrigatório" };
+    return { success: false, error: "Dê um nome ao documento" };
   }
 
   const data = { nome: nome.trim(), descricao: descricao?.trim() || null, obrigatorio };
@@ -55,7 +56,7 @@ export async function salvarTipoDocumento(formData: FormData, id?: string): Prom
 export async function alternarStatusTipoDocumento(id: string, ativo: boolean): Promise<ActionResult> {
   const session = await auth();
   if (!session?.user?.id || session.user.role !== "ADMIN") {
-    return { success: false, error: "Não autorizado" };
+    return { success: false, error: semAcesso(session) };
   }
 
   await prisma.tipoDocumento.update({
@@ -70,7 +71,7 @@ export async function alternarStatusTipoDocumento(id: string, ativo: boolean): P
 export async function excluirTipoDocumento(id: string): Promise<ActionResult> {
   const session = await auth();
   if (!session?.user?.id || session.user.role !== "ADMIN") {
-    return { success: false, error: "Não autorizado" };
+    return { success: false, error: semAcesso(session) };
   }
 
   const hasDocuments = await prisma.documentoUpload.findFirst({
@@ -78,7 +79,7 @@ export async function excluirTipoDocumento(id: string): Promise<ActionResult> {
   });
 
   if (hasDocuments) {
-    return { success: false, error: "Não é possível excluir. Já existem documentos utilizando este tipo. Tente inativá-lo." };
+    return { success: false, error: "Já existem arquivos enviados com ele. Desative para tirar dos projetos novos sem perder o que foi enviado." };
   }
 
   await prisma.tipoDocumento.delete({

@@ -1,5 +1,5 @@
 /** npm run local: sistema completo na máquina, com uma conta de administrador e o resto vazio. */
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -11,6 +11,9 @@ mkdirSync(pasta, { recursive: true });
 const porta = process.env.PORT ?? "3000";
 const amb = await subirAmbiente({ pasta, portaBanco: 54329, portaSupabase: 54321 });
 Object.assign(process.env, amb.env);
+
+// Depois de uma atualização, o código que fala com o banco precisa ser refeito junto com as migrações.
+execFileSync(process.execPath, [join(amb.raiz, "node_modules/prisma/build/index.js"), "generate"], { cwd: amb.raiz, stdio: "pipe" });
 
 const { PrismaClient } = await import("@prisma/client");
 const { PrismaPg } = await import("@prisma/adapter-pg");

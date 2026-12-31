@@ -4,7 +4,7 @@
 
 **Estado:** fatias 1 (base segura), 2 (projeto e remanejamento), 3 (etapas), 4 (uso diário) e 5 (visual) prontas em 2026-12-29, na branch `feat/retomada-gestao-agro`. Testada só na máquina, com um emulador do Supabase.
 
-**Próximo passo:** Lucas está testando na máquina, com o sistema vazio. Corrigir o que incomodar. Depois, fatia 6, publicação, só com a aprovação dele.
+**Próximo passo:** Lucas está testando na máquina, com o sistema vazio. Corrigir o que incomodar. A primeira rodada (avisos, documentos, esperas e guia) entrou em 2026-12-31. Depois, fatia 6, publicação, só com a aprovação dele.
 
 **Pronto quando:** o admin desativa um colaborador, distribui os projetos em aberto dele e cada novo responsável continua o trabalho, com histórico, sem que ninguém acesse o que não deve.
 
@@ -36,8 +36,9 @@ Sobe PostgreSQL e emulador do Supabase em `.local/`, com uma conta de administra
 | Comando | Para quê |
 | --- | --- |
 | `npm test` | Permissões, documentos, sessão, saída de colaborador, etapas, checklist, busca e painel, em um PostgreSQL descartável |
+| `npm run test:navegador` | Abre o Edge e percorre as telas: entrada, projeto novo, envio de documentos, mudança de etapa, erros, perfis, celular e guia. Compila antes |
 | `npm run build` | Confere os tipos e gera a versão final |
-| `npm run lint` | Ainda acusa 8 erros antigos |
+| `npm run lint` | Ainda acusa 4 erros antigos |
 
 ## Onde fica cada regra
 
@@ -49,6 +50,8 @@ Sobe PostgreSQL e emulador do Supabase em `.local/`, com uma conta de administra
 - `src/features/busca/actions.ts` e `src/lib/texto.ts`: o que a busca acha para cada pessoa.
 - `src/features/historico/consultas.ts`: números e listas do painel.
 - `src/app/globals.css` e `src/lib/tema.ts`: cores do claro e do escuro. Tela nova usa esses nomes, sem cor fixa.
+- `src/components/ui/Avisos.tsx` e `Janela.tsx`: todo erro, confirmação e janela sai daqui. Não usar aviso de canto para erro.
+- `src/components/layout/passosDoGuia.ts`: texto do guia de primeiro acesso, por perfil.
 - `src/lib/arquivos.ts`: tipos e tamanho de documento.
 
 ## Antes de publicar

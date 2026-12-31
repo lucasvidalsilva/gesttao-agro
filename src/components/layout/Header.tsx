@@ -100,7 +100,7 @@ export function Header({ userName, userRole, menuAberto, onAbrirMenu }: HeaderPr
       {/* Right Section */}
       <div className="flex shrink-0 items-center gap-1 sm:gap-4">
         {/* Notifications */}
-        <div className="relative">
+        <div data-guia="avisos" className="relative">
           <button
             type="button"
             onClick={() => {
